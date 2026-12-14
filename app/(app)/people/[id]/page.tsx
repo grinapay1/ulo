@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { roleLabel } from "@/lib/authz";
+import { permissionLabel } from "@/lib/permissions";
+import { getDirectory, getTasksBundle, requirePageUser } from "@/lib/queries";
+
+async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
+  await requirePageUser();
+  const { id } = await params;
+  const [people, { tasks }] = await Promise.all([getDirectory(), getTasksBundle()]);
+  const person = people.find((item) => item.id === id);
+  if (!person) notFound();
+  const assigned = tasks.filter((task) => task.assigneeId === person.id);
+
+  return (
+    <div className="space-y-5 p-4 sm:p-6 lg:p-8">
+      <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-green">
+        Back to people
+      </Link>
+      <section className="rounded-2xl border border-ulo-line bg-white p-6 shadow-sm">
+        <div className="flex items-start gap-4">
+          <Avatar name={person.name} size="lg" />
+          <div>
+            <h1 className="font-heading text-3xl font-semibold">{person.name}</h1>
+            <p className="mt-1 text-sm text-ulo-ink/65">
+              {person.title} · {person.department}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Badge>{roleLabel(person.role)}</Badge>
+              <Badge tone={person.status === "disabled" ? "red" : "green"}>{person.status}</Badge>
+              {person.permissions.map((permission) => (
+                <Badge key={permission} tone="blue">
+                  {permissionLabel(permission)}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        </div>
+        <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-ulo-ink/45">Work email</dt>
+            <dd className="text-sm">{person.email}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-ulo-ink/45">Phone</dt>
+            <dd className="text-sm">{person.phone || "No phone on file"}</dd>
+          </div>
+        </dl>
+      </section>
+      <section className="rounded-2xl border border-ulo-line bg-white p-6 shadow-sm">
+        <h2 className="font-heading text-lg font-semibold">Assigned work</h2>
+        <div className="mt-3 space-y-2">
+          {assigned.length === 0 ? <p className="text-sm text-ulo-ink/60">No tasks assigned.</p> : null}
+          {assigned.map((task) => (
+            <div key={task.id} className="rounded-xl border border-ulo-line px-3 py-2">
+              <p className="text-sm font-medium">{task.title}</p>
+              <p className="text-xs text-ulo-ink/55">
+                {task.status.replace("_", " ")} · {task.priority}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default function PersonPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <PersonContent params={params} />
+    </Suspense>
+  );
+}

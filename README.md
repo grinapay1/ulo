@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ulo
 
-## Getting Started
+Ulo means “home” in Igbo. This is Grina’s in-house staff management app, built with Next.js, Tailwind CSS, and Framer Motion.
 
-First, run the development server:
+## Run locally
+
+PostgreSQL holds staff accounts, tasks, and comments.
 
 ```bash
+cp env.example .env.local
+npm install
+npm run db:prepare
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set `SESSION_SECRET` in `.env.local` before signing in. `npm run db:prepare` starts the local Postgres container on port 5433 and applies migrations. In production, point `DATABASE_URL` at the managed PostgreSQL database and run `npm run db:migrate` during deploy.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open [http://localhost:3000](http://localhost:3000).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## End-to-end tests
 
-## Learn More
+```bash
+npm run test:e2e
+```
 
-To learn more about Next.js, take a look at the following resources:
+Playwright builds the app, starts it on port 3100, and checks sign-in, staff management, tasks, profile, coming soon rooms, and the API.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Demo accounts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@grina.org | HomeAdmin123! |
+| Manager | manager@grina.org | HomeManager123! |
+| Staff | amaka@grina.org | HomeStaff123! |
 
-## Deploy on Vercel
+Staff data is stored in PostgreSQL. An empty database is seeded on first read, and an existing `data/ulo.json` file is imported when the database has no staff yet.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## What is in the house
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Staff sign-in, sessions, profile, and password changes
+- User management for admins, including roles and assigned permissions
+- Task manager with a kanban board powered by dnd-kit
+- Coming soon rooms for chat, calendar, announcements, documents, and leave

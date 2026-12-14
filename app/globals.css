@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ulo-green-light: #3cc54a;
+  --ulo-green: #1a9a3c;
+  --ulo-green-deep: #0a4a26;
+  --ulo-ink: #0a3d20;
+  --ulo-gradient: linear-gradient(45deg, #3cc54a 0%, #1a9a3c 55%, #0a4a26 100%);
+  --background: #f4faf6;
+  --foreground: #0a3d20;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ulo-light: #3cc54a;
+  --color-ulo-green: #1a9a3c;
+  --color-ulo-deep: #0a4a26;
+  --color-ulo-ink: #0a3d20;
+  --color-ulo-mist: #f4faf6;
+  --color-ulo-line: #d5e7db;
+  --color-ulo-card: #ffffff;
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-poppins);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Inter, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-poppins), Poppins, sans-serif;
+}
+
+.ulo-gradient {
+  background-image: var(--ulo-gradient);
+}
+
+.ulo-grid {
+  background-image:
+    linear-gradient(to right, rgb(10 61 32 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(10 61 32 / 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+label,
+summary,
+[role="button"] {
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  cursor: text;
+}
+
+select,
+input[type="checkbox"],
+input[type="radio"],
+input[type="date"],
+input[type="submit"] {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid #1a9a3c;
+  outline-offset: 2px;
 }
