@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  admin
+  manager
+  staff
+}
+
+enum UserStatus {
+  active
+  invited
+  disabled
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  review
+  done
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum ChatChannelKind {
+  public
+  room
+  dm
+}
+
+model User {
+  id                String     @id
+  name              String
+  email             String     @unique
+  passwordHash      String
+  role              Role
+  title             String
+  department        String
+  phone             String     @default("")
+  status            UserStatus
+  permissions       String[]
+  passwordChangedAt DateTime?
+  createdAt         DateTime
+  updatedAt         DateTime
+
+  assignedTasks   Task[]              @relation("TaskAssignee")
+  createdTasks    Task[]              @relation("TaskCreator")
+  comments        TaskComment[]
+  chatMessages    ChatMessage[]
+  chatMemberships ChatChannelMember[]
+  createdChannels ChatChannel[]       @relation("ChatChannelCreator")
+  announcements   Announcement[]
+
+  @@index([department])
+  @@index([status])
+}
+
+model Announcement {
+  id        String   @id
+  title     String
+  body      String
+  pinned    Boolean  @default(false)
+  authorId  String
+  createdAt DateTime
+  updatedAt DateTime
+
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([pinned, createdAt])
+  @@index([authorId])
+}
+
+model ChatChannel {
+  id          String          @id
+  name        String
+  slug        String          @unique
+  description String          @default("")
+  kind        ChatChannelKind @default(public)
+  dmKey       String?         @unique
+  createdById String?
+  createdAt   DateTime
+  updatedAt   DateTime
+
+  messages  ChatMessage[]
+  members   ChatChannelMember[]
+  createdBy User?               @relation("ChatChannelCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([name])
+  @@index([kind, updatedAt])
+}
+
+model ChatChannelMember {
+  id        String   @id
+  channelId String
+  userId    String
+  joinedAt  DateTime
+
+  channel ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String   @id
+  channelId String
+  authorId  String
+  body      String
+  createdAt DateTime
+
+  channel ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author  User        @relation(fields: [authorId], references: [id])
+
+  @@index([channelId, createdAt])
+  @@index([authorId])
+}
+
+model Task {
+  id          String       @id
+  title       String
+  description String
+  status      TaskStatus
+  priority    TaskPriority
+  assigneeId  String?
+  creatorId   String
+  dueDate     String?
+  tags        String[]
+  order       Int
+  createdAt   DateTime
+  updatedAt   DateTime
+
+  assignee User?         @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  creator  User          @relation("TaskCreator", fields: [creatorId], references: [id])
+  comments TaskComment[]
+
+  @@index([status, order])
+  @@index([assigneeId])
+  @@index([creatorId])
+}
+
+model TaskComment {
+  id        String   @id
+  taskId    String
+  authorId  String
+  body      String
+  createdAt DateTime
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([taskId])
+  @@index([authorId])
+}

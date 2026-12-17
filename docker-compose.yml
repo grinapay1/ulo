@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    container_name: ulo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ulo
+      POSTGRES_PASSWORD: ulo
+      POSTGRES_DB: ulo
+    ports:
+      - "5433:5432"
+    volumes:
+      - ulo_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ulo -d ulo"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  ulo_pg:
