@@ -1,26 +1,14 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Logo } from "@/components/brand/logo";
 import { LoginForm } from "@/components/auth/login-form";
 
 export function LoginScreen() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#eef3ef] p-4 sm:p-8">
-      <motion.div
-        className="grid w-full max-w-5xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(10,74,38,0.12)] md:grid-cols-2"
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-      >
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(10,74,38,0.12)] md:grid-cols-2">
         <section className="ulo-gradient relative flex min-h-[320px] flex-col items-center justify-center px-8 py-12 text-center text-white md:min-h-[640px]">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
-            <Logo variant="mark-white" height={148} className="mx-auto" />
-          </motion.div>
+          <Logo variant="mark-white" height={148} className="mx-auto" />
           <h1 className="mt-10 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
             Home for our work.
           </h1>
@@ -42,7 +30,7 @@ export function LoginScreen() {
           </div>
           <p className="mt-8 text-center text-xs text-ulo-ink/45">For Grina staff only · ulo.grina.org</p>
         </section>
-      </motion.div>
+      </div>
     </main>
   );
 }

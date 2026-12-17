@@ -64,7 +64,7 @@ test("explains how to reset a forgotten password", async ({ page }) => {
   await expect(page).toHaveURL(/\/forgot-password/);
   await page.getByRole("textbox", { name: "Work email" }).fill(accounts.staff.email);
   await page.getByRole("button", { name: "Request reset" }).click();
-  await expect(page.getByText(/an admin can reset the password/i)).toBeVisible();
+  await expect(page.getByText(/If that email belongs to a Grina staff account/i)).toBeVisible();
   await page.getByRole("link", { name: "Back to sign in" }).click();
   await expect(page).toHaveURL(/\/login/);
 });

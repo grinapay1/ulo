@@ -4,22 +4,23 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { roleLabel } from "@/lib/authz";
+import { canManageUsers, roleLabel } from "@/lib/authz";
 import { permissionLabel } from "@/lib/permissions";
 import { getDirectory, getTasksBundle, requirePageUser } from "@/lib/queries";
 
 async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
-  await requirePageUser();
+  const viewer = await requirePageUser();
   const { id } = await params;
   const [people, { tasks }] = await Promise.all([getDirectory(), getTasksBundle()]);
   const person = people.find((item) => item.id === id);
   if (!person) notFound();
   const assigned = tasks.filter((task) => task.assigneeId === person.id);
+  const showPermissions = canManageUsers(viewer) || viewer.id === person.id;
 
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-green">
-        Back to people
+        Back to staffs
       </Link>
       <section className="rounded-2xl border border-ulo-line bg-white p-6 shadow-sm">
         <div className="flex items-start gap-4">
@@ -32,11 +33,13 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
             <div className="mt-3 flex flex-wrap gap-2">
               <Badge>{roleLabel(person.role)}</Badge>
               <Badge tone={person.status === "disabled" ? "red" : "green"}>{person.status}</Badge>
-              {person.permissions.map((permission) => (
-                <Badge key={permission} tone="blue">
-                  {permissionLabel(permission)}
-                </Badge>
-              ))}
+              {showPermissions
+                ? person.permissions.map((permission) => (
+                    <Badge key={permission} tone="blue">
+                      {permissionLabel(permission)}
+                    </Badge>
+                  ))
+                : null}
             </div>
           </div>
         </div>

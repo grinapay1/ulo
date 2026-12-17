@@ -1,18 +1,17 @@
 import { canAssignTasks, canEditTask, canManageAllTasks } from "@/lib/authz";
 import { isApiUser, requireApiUser } from "@/lib/api";
-import { readDatabase, timestamp, updateDatabase } from "@/lib/store";
-import type { TaskPriority, TaskStatus } from "@/lib/types";
+import { deleteTaskRecord, getTaskById, getUserById, listCommentsForTask, updateTaskRecord } from "@/lib/store";
+import { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/lib/types";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
-  const db = await readDatabase();
-  const task = db.tasks.find((item) => item.id === id);
+  const task = await getTaskById(id);
   if (!task) return Response.json({ error: "Task not found." }, { status: 404 });
   return Response.json({
     task,
-    comments: db.comments.filter((comment) => comment.taskId === id),
+    comments: await listCommentsForTask(id),
   });
 }
 
@@ -20,8 +19,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
-  const db = await readDatabase();
-  const existing = db.tasks.find((item) => item.id === id);
+  const existing = await getTaskById(id);
   if (!existing) return Response.json({ error: "Task not found." }, { status: 404 });
   if (!canEditTask(user, existing)) {
     return Response.json({ error: "You cannot edit this task." }, { status: 403 });
@@ -40,6 +38,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }>
     | null;
 
+  if (body?.status && !TASK_STATUSES.includes(body.status)) {
+    return Response.json({ error: "Choose a valid status." }, { status: 400 });
+  }
+  if (body?.priority && !TASK_PRIORITIES.includes(body.priority)) {
+    return Response.json({ error: "Choose a valid priority." }, { status: 400 });
+  }
+
   if (
     body &&
     "assigneeId" in body &&
@@ -50,20 +55,22 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   ) {
     return Response.json({ error: "You can assign tasks to yourself." }, { status: 403 });
   }
+  if (body && "assigneeId" in body && body.assigneeId && body.assigneeId !== existing.assigneeId) {
+    const assignee = await getUserById(body.assigneeId);
+    if (!assignee || assignee.status === "disabled") {
+      return Response.json({ error: "That person cannot take new work right now." }, { status: 400 });
+    }
+  }
 
-  const updated = await updateDatabase((store) => {
-    const target = store.tasks.find((item) => item.id === id);
-    if (!target) return null;
-    if (body?.title) target.title = body.title.trim();
-    if (typeof body?.description === "string") target.description = body.description;
-    if (body?.status) target.status = body.status;
-    if (body?.priority) target.priority = body.priority;
-    if (body && "assigneeId" in body) target.assigneeId = body.assigneeId ?? null;
-    if (body && "dueDate" in body) target.dueDate = body.dueDate ?? null;
-    if (body?.tags) target.tags = body.tags;
-    if (typeof body?.order === "number") target.order = body.order;
-    target.updatedAt = timestamp();
-    return target;
+  const updated = await updateTaskRecord(id, {
+    ...(body?.title ? { title: body.title.trim() } : {}),
+    ...(typeof body?.description === "string" ? { description: body.description } : {}),
+    ...(body?.status ? { status: body.status } : {}),
+    ...(body?.priority ? { priority: body.priority } : {}),
+    ...(body && "assigneeId" in body ? { assigneeId: body.assigneeId ?? null } : {}),
+    ...(body && "dueDate" in body ? { dueDate: body.dueDate ?? null } : {}),
+    ...(body?.tags ? { tags: body.tags } : {}),
+    ...(typeof body?.order === "number" ? { order: body.order } : {}),
   });
 
   return Response.json({ task: updated });
@@ -73,17 +80,12 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
-  const db = await readDatabase();
-  const existing = db.tasks.find((item) => item.id === id);
+  const existing = await getTaskById(id);
   if (!existing) return Response.json({ error: "Task not found." }, { status: 404 });
   if (!canManageAllTasks(user) && existing.creatorId !== user.id) {
     return Response.json({ error: "You cannot delete this task." }, { status: 403 });
   }
 
-  await updateDatabase((store) => {
-    store.tasks = store.tasks.filter((item) => item.id !== id);
-    store.comments = store.comments.filter((comment) => comment.taskId !== id);
-  });
-
+  await deleteTaskRecord(id);
   return Response.json({ ok: true });
 }

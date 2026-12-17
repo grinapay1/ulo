@@ -1,15 +1,17 @@
 import "server-only";
 
+import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
+import { getUserById } from "@/lib/store";
 import type { Role, SessionUser } from "@/lib/types";
-import { readDatabase } from "@/lib/store";
 
 export const SESSION_COOKIE = "ulo_session";
 
 type SessionPayload = {
   sub: string;
   role: Role;
+  iat?: number;
 };
 
 function getSecret() {
@@ -60,19 +62,27 @@ export async function readSessionPayload(): Promise<SessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getSecret());
     if (!payload.sub || typeof payload.role !== "string") return null;
-    return { sub: payload.sub, role: payload.role as Role };
+    return {
+      sub: payload.sub,
+      role: payload.role as Role,
+      iat: typeof payload.iat === "number" ? payload.iat : undefined,
+    };
   } catch {
     return null;
   }
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const payload = await readSessionPayload();
   if (!payload) return null;
 
-  const db = await readDatabase();
-  const user = db.users.find((item) => item.id === payload.sub);
+  const user = await getUserById(payload.sub);
   if (!user || user.status === "disabled") return null;
+
+  if (user.passwordChangedAt && payload.iat) {
+    const changedAt = Math.floor(new Date(user.passwordChangedAt).getTime() / 1000);
+    if (payload.iat < changedAt) return null;
+  }
 
   return {
     id: user.id,
@@ -84,7 +94,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     status: user.status,
     permissions: user.permissions,
   };
-}
+});
 
 export async function requireSessionUser(): Promise<SessionUser> {
   const user = await getSessionUser();

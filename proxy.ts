@@ -20,9 +20,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (hasSession && isPublic) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
+  // Do not bounce public routes to /dashboard based on cookie presence alone.
+  // Cookie may be expired/invalid; login pages verify the session for real.
 
   return NextResponse.next();
 }

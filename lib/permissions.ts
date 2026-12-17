@@ -1,6 +1,11 @@
 import type { Role } from "@/lib/types";
 
-export const PERMISSION_IDS = ["manage_users", "manage_tasks", "assign_tasks"] as const;
+export const PERMISSION_IDS = [
+  "manage_users",
+  "manage_tasks",
+  "assign_tasks",
+  "manage_announcements",
+] as const;
 
 export type Permission = (typeof PERMISSION_IDS)[number];
 
@@ -20,10 +25,17 @@ export const PERMISSIONS: { id: Permission; label: string; description: string }
     label: "Assign tasks",
     description: "Assign work to other staff.",
   },
+  {
+    id: "manage_announcements",
+    label: "Manage announcements",
+    description: "Post, edit, pin, and remove company announcements.",
+  },
 ];
 
 export function defaultPermissions(role: Role): Permission[] {
-  if (role === "admin") return ["manage_users", "manage_tasks", "assign_tasks"];
+  if (role === "admin") {
+    return ["manage_users", "manage_tasks", "assign_tasks", "manage_announcements"];
+  }
   if (role === "manager") return ["manage_tasks", "assign_tasks"];
   return [];
 }

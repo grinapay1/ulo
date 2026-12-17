@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 
@@ -8,17 +9,28 @@ export function Modal({
   title,
   onClose,
   children,
+  footer,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
   return (
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ulo-deep/40 p-4 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ulo-deep/45 sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -28,26 +40,33 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            className="flex max-h-[min(92dvh,920px)] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 18 }}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ulo-line px-4 py-3 sm:px-5 sm:py-4">
               <h2 id="modal-title" className="font-heading text-lg font-semibold text-ulo-ink">
                 {title}
               </h2>
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-lg p-1 text-ulo-ink/60 hover:bg-ulo-mist"
-                aria-label="Close"
+                className="cursor-pointer rounded-lg p-2 text-ulo-ink/60 hover:bg-ulo-mist"
+                aria-label="Close dialog"
               >
                 <X size={18} />
               </button>
             </div>
-            {children}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+              {children}
+            </div>
+            {footer ? (
+              <div className="shrink-0 border-t border-ulo-line bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+                {footer}
+              </div>
+            ) : null}
           </motion.div>
         </motion.div>
       ) : null}

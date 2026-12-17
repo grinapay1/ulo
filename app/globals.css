@@ -87,3 +87,87 @@ input[type="submit"] {
   outline: 2px solid #1a9a3c;
   outline-offset: 2px;
 }
+
+/* react-day-picker — full-width Ulo grid, no stock cell sizing */
+.ulo-daypicker.rdp-root,
+.ulo-daypicker {
+  --rdp-accent-color: transparent;
+  --rdp-accent-background-color: transparent;
+  --rdp-day-height: auto;
+  --rdp-day-width: auto;
+  --rdp-day_button-border-radius: 0;
+  --rdp-day_button-height: 100%;
+  --rdp-day_button-width: 100%;
+  --rdp-selected-border: 0;
+  --rdp-today-color: inherit;
+  width: 100%;
+  max-width: none;
+}
+
+.ulo-daypicker .rdp-months,
+.ulo-daypicker .rdp-month,
+.ulo-daypicker .rdp-month_grid {
+  width: 100%;
+}
+
+.ulo-daypicker .ulo-cal-weekdays,
+.ulo-daypicker .ulo-cal-week,
+.ulo-daypicker .rdp-weekdays,
+.ulo-daypicker .rdp-week {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  width: 100%;
+  gap: 0.25rem;
+}
+
+@media (min-width: 640px) {
+  .ulo-daypicker .ulo-cal-weekdays,
+  .ulo-daypicker .ulo-cal-week,
+  .ulo-daypicker .rdp-weekdays,
+  .ulo-daypicker .rdp-week {
+    gap: 0.375rem;
+  }
+}
+
+.ulo-daypicker .ulo-cal-weekday,
+.ulo-daypicker .rdp-weekday {
+  width: auto !important;
+  padding-bottom: 0.5rem;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(10 61 32 / 0.4);
+}
+
+.ulo-daypicker .ulo-cal-weeks,
+.ulo-daypicker .rdp-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .ulo-daypicker .ulo-cal-weeks,
+  .ulo-daypicker .rdp-weeks {
+    gap: 0.375rem;
+  }
+}
+
+.ulo-daypicker .ulo-cal-day,
+.ulo-daypicker .rdp-day {
+  width: auto !important;
+  height: auto !important;
+  padding: 0;
+}
+
+.ulo-daypicker .rdp-day_button {
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: inherit;
+}

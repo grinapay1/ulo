@@ -119,3 +119,29 @@ test("blocks staff from creating other staff accounts", async ({ request }) => {
   });
   expect(task.status()).toBe(403);
 });
+
+test("rejects invalid task values and unsafe user edits", async ({ request }) => {
+  const login = await request.post("/api/auth/login", {
+    data: { email: accounts.admin.email, password: accounts.admin.password },
+  });
+  expect(login.status()).toBe(200);
+  const cookie = cookieFrom(login);
+
+  const badTask = await request.post("/api/tasks", {
+    headers: { cookie },
+    data: { title: "Bad status task", status: "nope", priority: "medium" },
+  });
+  expect(badTask.status()).toBe(400);
+
+  const selfDisable = await request.patch("/api/users/user-admin", {
+    headers: { cookie },
+    data: { status: "disabled" },
+  });
+  expect(selfDisable.status()).toBe(400);
+
+  const badRole = await request.patch("/api/users/user-amaka", {
+    headers: { cookie },
+    data: { role: "owner" },
+  });
+  expect(badRole.status()).toBe(400);
+});

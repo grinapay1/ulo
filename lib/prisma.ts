@@ -3,9 +3,20 @@ import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+  prismaSchemaStamp?: string;
+};
+
+/** Bump when generated Prisma models change so next dev drops a stale singleton. */
+const PRISMA_SCHEMA_STAMP = "chat-rooms-dms-v2";
 
 export function getPrisma() {
+  if (globalForPrisma.prismaSchemaStamp !== PRISMA_SCHEMA_STAMP) {
+    globalForPrisma.prisma = undefined;
+    globalForPrisma.prismaSchemaStamp = PRISMA_SCHEMA_STAMP;
+  }
+
   if (!globalForPrisma.prisma) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {

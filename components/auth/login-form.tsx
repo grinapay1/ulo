@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { motion } from "framer-motion";
 import { loginAction, type AuthFormState } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
@@ -11,13 +10,7 @@ export function LoginForm() {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(loginAction, undefined);
 
   return (
-    <motion.form
-      action={action}
-      className="space-y-4"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
-    >
+    <form action={action} className="space-y-4">
       <div>
         <Label htmlFor="email">Work email</Label>
         <Input
@@ -57,6 +50,6 @@ export function LoginForm() {
       <Button type="submit" className="w-full py-3" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
-    </motion.form>
+    </form>
   );
 }

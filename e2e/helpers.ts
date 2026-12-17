@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "child_process";
 
 export const accounts = {
@@ -27,4 +27,71 @@ export async function signIn(
 export async function signOut(page: Page) {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
+}
+
+export async function openSignedInPage(
+  browser: Browser,
+  email: string,
+  password: string,
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await signIn(page, email, password);
+  return { context, page };
+}
+
+/** Wait until the announcements SSE stream is connected. */
+export async function waitForAnnouncementsStream(page: Page) {
+  await Promise.race([
+    page.waitForFunction(
+      () => Boolean((window as Window & { __uloRealtime?: { announcements?: boolean } }).__uloRealtime?.announcements),
+      null,
+      { timeout: 15_000 },
+    ),
+    page.waitForResponse(
+      (response) => response.url().includes("/api/announcements/stream") && response.ok(),
+      { timeout: 15_000 },
+    ),
+  ]);
+}
+
+/** Wait until the user chat inbox SSE stream is connected. */
+export async function waitForChatStream(page: Page) {
+  await Promise.race([
+    page.waitForFunction(
+      () => Boolean((window as Window & { __uloRealtime?: { inbox?: boolean } }).__uloRealtime?.inbox),
+      null,
+      { timeout: 15_000 },
+    ),
+    page.waitForResponse(
+      (response) => response.url().includes("/api/chat/inbox/stream") && response.ok(),
+      { timeout: 15_000 },
+    ),
+  ]);
+}
+
+/** Wait until shell realtime streams are up (announcements + chat inbox). */
+export async function waitForShellRealtime(page: Page) {
+  await Promise.all([waitForAnnouncementsStream(page), waitForChatStream(page)]);
+}
+
+export async function openAnnouncementsLive(page: Page) {
+  const stream = waitForAnnouncementsStream(page);
+  await page.goto("/announcements");
+  await expect(page.getByRole("heading", { name: "Announcements" })).toBeVisible();
+  await stream;
+}
+
+export async function openChatLive(page: Page) {
+  const stream = waitForChatStream(page);
+  await page.goto("/chat");
+  await expect(page.getByRole("heading", { name: "Chat" })).toBeVisible();
+  await stream;
+}
+
+export async function openDashboardLive(page: Page) {
+  const streams = waitForShellRealtime(page);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Your work home" })).toBeVisible();
+  await streams;
 }

@@ -1,17 +1,23 @@
 import { canManageUsers } from "@/lib/authz";
 import { isApiUser, requireApiUser } from "@/lib/api";
-import { normalizePermissions, resolvePermissions } from "@/lib/permissions";
-import { publicUsers, readDatabase, timestamp, updateDatabase } from "@/lib/store";
-import type { Permission, Role, UserStatus } from "@/lib/types";
+import { normalizePermissions } from "@/lib/permissions";
+import {
+  getUserByEmail,
+  getUserById,
+  listUsers,
+  publicUsers,
+  updateUserRecord,
+} from "@/lib/store";
+import { USER_ROLES, USER_STATUSES, type Permission, type Role, type UserStatus } from "@/lib/types";
+import { validateUserMutation } from "@/lib/user-policy";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
-  const db = await readDatabase();
-  const found = publicUsers(db.users).find((item) => item.id === id);
+  const found = await getUserById(id);
   if (!found) return Response.json({ error: "User not found." }, { status: 404 });
-  return Response.json({ user: found });
+  return Response.json({ user: publicUsers([found])[0] });
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -35,26 +41,57 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }>
     | null;
 
-  const updated = await updateDatabase((store) => {
-    const target = store.users.find((item) => item.id === id);
-    if (!target) return null;
-    if (body?.name) target.name = body.name.trim();
-    if (body?.email) target.email = body.email.trim().toLowerCase();
-    if (body?.role) target.role = body.role;
-    if (body?.title) target.title = body.title.trim();
-    if (body?.department) target.department = body.department.trim();
-    if (typeof body?.phone === "string") target.phone = body.phone.trim();
-    if (body?.status) target.status = body.status;
-    if (body?.permissions) target.permissions = normalizePermissions(body.permissions);
-    else target.permissions = resolvePermissions(target.role, target.permissions);
-    target.updatedAt = timestamp();
-    const { passwordHash: _passwordHash, ...safe } = target;
-    void _passwordHash;
-    return safe;
+  if (body?.role && !USER_ROLES.includes(body.role)) {
+    return Response.json({ error: "Choose a valid role." }, { status: 400 });
+  }
+  if (body?.status && !USER_STATUSES.includes(body.status)) {
+    return Response.json({ error: "Choose a valid status." }, { status: 400 });
+  }
+
+  const [target, users] = await Promise.all([getUserById(id), listUsers()]);
+  if (!target) return Response.json({ error: "User not found." }, { status: 404 });
+
+  const nextEmail = body?.email?.trim().toLowerCase() ?? target.email;
+  if (nextEmail !== target.email) {
+    const emailOwner = await getUserByEmail(nextEmail);
+    if (emailOwner && emailOwner.id !== id) {
+      return Response.json({ error: "A staff account already uses that email." }, { status: 409 });
+    }
+  }
+
+  const nextRole = body?.role ?? target.role;
+  const nextStatus = body?.status ?? target.status;
+  const nextPermissions = body?.permissions
+    ? normalizePermissions(body.permissions)
+    : target.permissions;
+
+  const policy = validateUserMutation({
+    actorId: user.id,
+    target,
+    users,
+    nextRole,
+    nextStatus,
+    nextPermissions,
+  });
+  if (!policy.ok) {
+    return Response.json({ error: policy.error }, { status: 400 });
+  }
+
+  const updated = await updateUserRecord(id, {
+    ...(body?.name ? { name: body.name.trim() } : {}),
+    ...(body?.email ? { email: nextEmail } : {}),
+    ...(body?.role ? { role: body.role } : {}),
+    ...(body?.title ? { title: body.title.trim() } : {}),
+    ...(body?.department ? { department: body.department.trim() } : {}),
+    ...(typeof body?.phone === "string" ? { phone: body.phone.trim() } : {}),
+    ...(body?.status ? { status: body.status } : {}),
+    ...(body?.permissions ? { permissions: nextPermissions } : {}),
   });
 
   if (!updated) return Response.json({ error: "User not found." }, { status: 404 });
-  return Response.json({ user: updated });
+  const { passwordHash: _passwordHash, ...safe } = updated;
+  void _passwordHash;
+  return Response.json({ user: safe });
 }
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -64,18 +101,22 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     return Response.json({ error: "Only staff with permission can disable accounts." }, { status: 403 });
   }
   const { id } = await context.params;
-  if (id === user.id) {
-    return Response.json({ error: "You cannot disable your own account." }, { status: 400 });
+
+  const [target, users] = await Promise.all([getUserById(id), listUsers()]);
+  if (!target) return Response.json({ error: "User not found." }, { status: 404 });
+
+  const policy = validateUserMutation({
+    actorId: user.id,
+    target,
+    users,
+    nextRole: target.role,
+    nextStatus: "disabled",
+    nextPermissions: target.permissions,
+  });
+  if (!policy.ok) {
+    return Response.json({ error: policy.error }, { status: 400 });
   }
 
-  const found = await updateDatabase((store) => {
-    const target = store.users.find((item) => item.id === id);
-    if (!target) return false;
-    target.status = "disabled";
-    target.updatedAt = timestamp();
-    return true;
-  });
-
-  if (!found) return Response.json({ error: "User not found." }, { status: 404 });
+  await updateUserRecord(id, { status: "disabled" });
   return Response.json({ ok: true });
 }

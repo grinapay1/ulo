@@ -1,5 +1,5 @@
 import { isApiUser, requireApiUser } from "@/lib/api";
-import { createId, readDatabase, timestamp, updateDatabase } from "@/lib/store";
+import { createCommentRecord, getTaskById } from "@/lib/store";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireApiUser();
@@ -9,21 +9,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const text = body?.body?.trim() ?? "";
   if (!text) return Response.json({ error: "Write a comment first." }, { status: 400 });
 
-  const db = await readDatabase();
-  if (!db.tasks.some((task) => task.id === id)) {
+  if (!(await getTaskById(id))) {
     return Response.json({ error: "Task not found." }, { status: 404 });
   }
 
-  const comment = {
-    id: createId("comment"),
+  const comment = await createCommentRecord({
     taskId: id,
     authorId: user.id,
     body: text,
-    createdAt: timestamp(),
-  };
-
-  await updateDatabase((store) => {
-    store.comments.push(comment);
   });
 
   return Response.json({ comment }, { status: 201 });

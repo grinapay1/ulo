@@ -4,14 +4,14 @@ import { accounts, resetStore, signIn, signOut } from "./helpers";
 test.beforeEach(async ({ page }) => {
   resetStore();
   await signIn(page);
-  await page.getByRole("link", { name: "People", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+  await page.getByRole("link", { name: "Staffs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Staffs" })).toBeVisible();
 });
 
 test("lists staff and opens a person profile", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Adaeze Okonkwo" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Amaka Eze" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Search people" }).fill("Amaka");
+  await page.getByRole("textbox", { name: "Search staffs" }).fill("Amaka");
   await expect(page.getByRole("link", { name: "Amaka Eze" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Chidi Balogun" })).toHaveCount(0);
 
@@ -87,15 +87,20 @@ test("lets an admin add a user with a role and permissions", async ({ page }) =>
 test("hides staff management controls from non-admins", async ({ page }) => {
   await signOut(page);
   await signIn(page, accounts.staff.email, accounts.staff.password);
-  await page.getByRole("link", { name: "People", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+  await page.getByRole("link", { name: "Staffs", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Staffs" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add staff" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+
+  await page.goto("/people/user-admin");
+  await expect(page.getByRole("heading", { name: "Adaeze Okonkwo" })).toBeVisible();
+  await expect(page.getByText("Manage staff")).toHaveCount(0);
+  await expect(page.getByText("Manage announcements")).toHaveCount(0);
 });
 
 test("hides staff management controls from managers", async ({ page }) => {
   await signOut(page);
   await signIn(page, accounts.manager.email, accounts.manager.password);
-  await page.getByRole("link", { name: "People", exact: true }).click();
+  await page.getByRole("link", { name: "Staffs", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add staff" })).toHaveCount(0);
 });

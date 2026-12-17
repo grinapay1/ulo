@@ -33,11 +33,17 @@ Playwright builds the app, starts it on port 3100, and checks sign-in, staff man
 | Manager | manager@grina.org | HomeManager123! |
 | Staff | amaka@grina.org | HomeStaff123! |
 
-Staff data is stored in PostgreSQL. An empty database is seeded on first read, and an existing `data/ulo.json` file is imported when the database has no staff yet.
+Staff data is stored in PostgreSQL with targeted Prisma queries. An empty database is seeded on first read, and an existing `data/ulo.json` file is imported when the database has no staff yet.
 
 ## What is in the house
 
 - Staff sign-in, sessions, profile, and password changes
 - User management for admins, including roles and assigned permissions
-- Task manager with a kanban board powered by dnd-kit
-- Coming soon rooms for chat, calendar, announcements, documents, and leave
+- Task manager with grid/list views
+- Staff chat with channels, message history, and live updates over SSE
+- Announcements feed with create/edit/pin/delete and live updates over SSE
+- Coming soon rooms for calendar, documents, and leave
+
+## Documentation
+
+Product and architecture plans live in [`docs/`](./docs/README.md), including the [chat and group voice plan](./docs/plans/chat-and-voice.md).

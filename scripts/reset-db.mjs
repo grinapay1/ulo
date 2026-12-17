@@ -11,7 +11,9 @@ if (!process.env.DATABASE_URL) {
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 try {
-  await client.query('TRUNCATE TABLE "TaskComment", "Task", "User" RESTART IDENTITY CASCADE');
+  await client.query(
+    'TRUNCATE TABLE "Announcement", "ChatMessage", "ChatChannelMember", "ChatChannel", "TaskComment", "Task", "User" RESTART IDENTITY CASCADE',
+  );
 } finally {
   await client.end();
 }

@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import { verifyPassword } from "@/lib/password";
+import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
-import { readDatabase } from "@/lib/store";
+import { getUserByEmail } from "@/lib/store";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
@@ -15,8 +17,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "Email and password are required." }, { status: 400 });
   }
 
-  const db = await readDatabase();
-  const user = db.users.find((item) => item.email.toLowerCase() === email);
+  const headerStore = await headers();
+  const forwarded = headerStore.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = forwarded || headerStore.get("x-real-ip") || "local";
+  const rateKey = `login:${ip}:${email}`;
+  const limited = checkRateLimit(rateKey, { limit: 5, windowMs: 15 * 60 * 1000 });
+  if (!limited.ok) {
+    return Response.json(
+      { error: `Too many sign-in attempts. Try again in ${limited.retryAfterSeconds} seconds.` },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfterSeconds ?? 60) } },
+    );
+  }
+
+  const user = await getUserByEmail(email);
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return Response.json({ error: "Invalid credentials." }, { status: 401 });
   }
@@ -24,6 +37,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "This account is disabled." }, { status: 403 });
   }
 
+  resetRateLimit(rateKey);
   const token = await createSessionToken(user.id, user.role, remember);
   const response = Response.json({
     user: {
@@ -33,9 +47,9 @@ export async function POST(request: Request) {
       role: user.role,
     },
   });
-  const forwarded = request.headers.get("x-forwarded-proto");
+  const forwardedProto = request.headers.get("x-forwarded-proto");
   const secure =
-    forwarded?.split(",")[0]?.trim() === "https" || new URL(request.url).protocol === "https:";
+    forwardedProto?.split(",")[0]?.trim() === "https" || new URL(request.url).protocol === "https:";
   response.headers.append(
     "Set-Cookie",
     `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax${remember ? "; Max-Age=2592000" : ""}${

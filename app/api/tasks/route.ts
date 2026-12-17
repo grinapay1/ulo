@@ -1,13 +1,13 @@
 import { canAssignTasks } from "@/lib/authz";
 import { isApiUser, requireApiUser } from "@/lib/api";
-import { createId, readDatabase, timestamp, updateDatabase } from "@/lib/store";
-import type { TaskPriority, TaskStatus } from "@/lib/types";
+import { createTaskRecord, getUserById, listComments, listTasks } from "@/lib/store";
+import { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/lib/types";
 
 export async function GET() {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
-  const db = await readDatabase();
-  return Response.json({ tasks: db.tasks, comments: db.comments });
+  const [tasks, comments] = await Promise.all([listTasks(), listComments()]);
+  return Response.json({ tasks, comments });
 }
 
 export async function POST(request: Request) {
@@ -30,30 +30,35 @@ export async function POST(request: Request) {
     return Response.json({ error: "A task title is required." }, { status: 400 });
   }
 
+  const status = body.status ?? "todo";
+  const priority = body.priority ?? "medium";
+  if (!TASK_STATUSES.includes(status)) {
+    return Response.json({ error: "Choose a valid status." }, { status: 400 });
+  }
+  if (!TASK_PRIORITIES.includes(priority)) {
+    return Response.json({ error: "Choose a valid priority." }, { status: 400 });
+  }
+
   const assigneeId = body.assigneeId ?? user.id;
   if (!canAssignTasks(user) && assigneeId !== user.id) {
     return Response.json({ error: "You can assign tasks to yourself." }, { status: 403 });
   }
+  if (assigneeId) {
+    const assignee = await getUserById(assigneeId);
+    if (!assignee || assignee.status === "disabled") {
+      return Response.json({ error: "That person cannot take new work right now." }, { status: 400 });
+    }
+  }
 
-  const stamp = timestamp();
-  const created = {
-    id: createId("task"),
+  const created = await createTaskRecord({
     title: body.title.trim(),
     description: body.description?.trim() ?? "",
-    status: body.status ?? "todo",
-    priority: body.priority ?? "medium",
+    status,
+    priority,
     assigneeId,
     creatorId: user.id,
     dueDate: body.dueDate ?? null,
     tags: body.tags ?? [],
-    order: 0,
-    createdAt: stamp,
-    updatedAt: stamp,
-  };
-
-  await updateDatabase((store) => {
-    created.order = store.tasks.filter((task) => task.status === created.status).length;
-    store.tasks.push(created);
   });
 
   return Response.json({ task: created }, { status: 201 });

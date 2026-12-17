@@ -1,20 +1,10 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import {
-  DndContext,
-  DragEndEvent,
-  PointerSensor,
-  closestCorners,
-  useDroppable,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { motion } from "framer-motion";
-import { Plus } from "lucide-react";
+import { LayoutGrid, List, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -25,10 +15,9 @@ import {
   addTaskCommentAction,
   createTaskAction,
   deleteTaskAction,
-  moveTaskAction,
   updateTaskAction,
 } from "@/lib/actions/tasks";
-import { canAssignTasks, canEditTask } from "@/lib/authz";
+import { canAssignTasks, canEditTask, canManageAllTasks } from "@/lib/authz";
 import {
   TASK_COLUMNS,
   type PublicUser,
@@ -40,6 +29,10 @@ import {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+type ViewMode = "grid" | "list";
+
+const VIEW_STORAGE_KEY = "ulo-tasks-view";
+
 const priorityTone: Record<TaskPriority, "slate" | "green" | "amber" | "red"> = {
   low: "slate",
   medium: "green",
@@ -47,7 +40,18 @@ const priorityTone: Record<TaskPriority, "slate" | "green" | "amber" | "red"> = 
   urgent: "red",
 };
 
-function TaskCard({
+const statusTone: Record<TaskStatus, "slate" | "green" | "amber" | "red"> = {
+  todo: "slate",
+  in_progress: "green",
+  review: "amber",
+  done: "slate",
+};
+
+function statusLabel(status: TaskStatus) {
+  return TASK_COLUMNS.find((column) => column.id === status)?.label ?? status;
+}
+
+function TaskGridCard({
   task,
   people,
   onOpen,
@@ -56,75 +60,100 @@ function TaskCard({
   people: PublicUser[];
   onOpen: (task: TaskRecord) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: task.id,
-    data: { status: task.status },
-  });
   const assignee = people.find((person) => person.id === task.assigneeId);
 
   return (
     <button
       type="button"
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        "w-full cursor-pointer rounded-xl border border-ulo-line bg-white p-3 text-left shadow-sm",
-        isDragging && "opacity-70",
-      )}
+      className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-ulo-line bg-white p-3 text-left shadow-sm transition active:scale-[0.99] hover:border-ulo-green/40 hover:shadow-md sm:min-h-[10.5rem] sm:p-4"
       onClick={() => onOpen(task)}
-      {...attributes}
-      {...listeners}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium text-ulo-ink">{task.title}</p>
+      <div className="flex items-start justify-between gap-1.5">
+        <p className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-ulo-ink sm:text-sm">
+          {task.title}
+        </p>
         <Badge tone={priorityTone[task.priority]}>{task.priority}</Badge>
       </div>
-      <p className="mt-2 line-clamp-2 text-xs text-ulo-ink/60">{task.description || "No description"}</p>
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <p className="mt-1.5 hidden line-clamp-2 flex-1 text-xs leading-relaxed text-ulo-ink/60 sm:mt-2 sm:block">
+        {task.description || "No description"}
+      </p>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:mt-3 sm:gap-2">
+        <Badge tone={statusTone[task.status]}>{statusLabel(task.status)}</Badge>
         <span className="text-[11px] text-ulo-ink/50">
           {task.dueDate ? format(parseISO(task.dueDate), "d MMM") : "No date"}
         </span>
-        {assignee ? <Avatar name={assignee.name} size="sm" /> : <span className="text-[11px] text-ulo-ink/40">Unassigned</span>}
+      </div>
+      <div className="mt-2.5 flex min-w-0 items-center gap-2 border-t border-ulo-line/70 pt-2.5 sm:mt-3 sm:pt-3">
+        {assignee ? (
+          <>
+            <Avatar name={assignee.name} size="sm" />
+            <span className="truncate text-[11px] text-ulo-ink/65 sm:text-xs">{assignee.name}</span>
+          </>
+        ) : (
+          <span className="text-[11px] text-ulo-ink/40 sm:text-xs">Unassigned</span>
+        )}
       </div>
     </button>
   );
 }
 
-function Column({
-  status,
-  label,
-  tasks,
+function TaskListRow({
+  task,
   people,
   onOpen,
 }: {
-  status: TaskStatus;
-  label: string;
-  tasks: TaskRecord[];
+  task: TaskRecord;
   people: PublicUser[];
   onOpen: (task: TaskRecord) => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const assignee = people.find((person) => person.id === task.assigneeId);
 
   return (
-    <div
-      ref={setNodeRef}
-      className={cn(
-        "flex min-h-[420px] flex-col rounded-2xl border border-ulo-line bg-ulo-mist/70 p-3",
-        isOver && "border-ulo-green bg-ulo-light/10",
-      )}
+    <button
+      type="button"
+      className="w-full cursor-pointer rounded-xl border border-ulo-line bg-white px-3 py-2.5 text-left transition active:scale-[0.995] hover:border-ulo-green/40 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1.8fr)_7.5rem_6.5rem_8rem_5.5rem] sm:items-center sm:gap-3 sm:px-4 sm:py-3"
+      onClick={() => onOpen(task)}
     >
-      <div className="mb-3 flex items-center justify-between px-1">
-        <h2 className="font-heading text-sm font-semibold">{label}</h2>
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs text-ulo-ink/60">{tasks.length}</span>
-      </div>
-      <SortableContext items={tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
-        <div className="flex flex-1 flex-col gap-2">
-          {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} people={people} onOpen={onOpen} />
-          ))}
+      {/* Mobile compact row */}
+      <div className="flex items-center gap-3 sm:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-ulo-ink">{task.title}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <Badge tone={statusTone[task.status]}>{statusLabel(task.status)}</Badge>
+            <Badge tone={priorityTone[task.priority]}>{task.priority}</Badge>
+            <span className="text-[11px] text-ulo-ink/50">
+              {task.dueDate ? format(parseISO(task.dueDate), "d MMM") : "No date"}
+            </span>
+          </div>
         </div>
-      </SortableContext>
-    </div>
+        {assignee ? <Avatar name={assignee.name} size="sm" /> : null}
+      </div>
+
+      {/* Desktop columns */}
+      <div className="hidden min-w-0 sm:block">
+        <p className="truncate text-sm font-medium text-ulo-ink">{task.title}</p>
+        <p className="mt-0.5 line-clamp-1 text-xs text-ulo-ink/55">{task.description || "No description"}</p>
+      </div>
+      <span className="hidden sm:inline-flex">
+        <Badge tone={statusTone[task.status]}>{statusLabel(task.status)}</Badge>
+      </span>
+      <span className="hidden sm:inline-flex">
+        <Badge tone={priorityTone[task.priority]}>{task.priority}</Badge>
+      </span>
+      <div className="hidden min-w-0 items-center gap-2 sm:flex">
+        {assignee ? (
+          <>
+            <Avatar name={assignee.name} size="sm" />
+            <span className="truncate text-xs text-ulo-ink/65">{assignee.name}</span>
+          </>
+        ) : (
+          <span className="text-xs text-ulo-ink/40">Unassigned</span>
+        )}
+      </div>
+      <span className="hidden text-xs text-ulo-ink/55 sm:block sm:text-right">
+        {task.dueDate ? format(parseISO(task.dueDate), "d MMM") : "No date"}
+      </span>
+    </button>
   );
 }
 
@@ -138,6 +167,12 @@ const emptyForm = {
   tags: "",
 };
 
+function readStoredView(): ViewMode {
+  if (typeof window === "undefined") return "grid";
+  const stored = window.localStorage.getItem(VIEW_STORAGE_KEY);
+  return stored === "list" ? "list" : "grid";
+}
+
 export function TaskBoard({
   user,
   initialTasks,
@@ -149,27 +184,45 @@ export function TaskBoard({
   people: PublicUser[];
   comments: TaskComment[];
 }) {
+  const router = useRouter();
   const [tasks, setTasks] = useState(initialTasks);
+  const [view, setView] = useState<ViewMode>("grid");
   const [filter, setFilter] = useState<"all" | "mine">("all");
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<TaskRecord | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [comment, setComment] = useState("");
-  const [pending, startTransition] = useTransition();
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    setView(readStoredView());
+  }, []);
+
+  useEffect(() => {
+    setTasks(initialTasks);
+  }, [initialTasks]);
+
+  function changeView(next: ViewMode) {
+    setView(next);
+    window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+  }
 
   const visible = useMemo(() => {
-    return tasks.filter((task) => {
-      const matchesFilter = filter === "all" || task.assigneeId === user.id;
-      const matchesQuery = task.title.toLowerCase().includes(query.toLowerCase());
-      return matchesFilter && matchesQuery;
-    });
+    return tasks
+      .filter((task) => {
+        const matchesFilter = filter === "all" || task.assigneeId === user.id;
+        const matchesQuery = task.title.toLowerCase().includes(query.toLowerCase());
+        return matchesFilter && matchesQuery;
+      })
+      .sort((a, b) => {
+        const statusRank =
+          TASK_COLUMNS.findIndex((column) => column.id === a.status) -
+          TASK_COLUMNS.findIndex((column) => column.id === b.status);
+        if (statusRank !== 0) return statusRank;
+        return a.order - b.order;
+      });
   }, [tasks, filter, query, user.id]);
-
-  function columnTasks(status: TaskStatus) {
-    return visible.filter((task) => task.status === status).sort((a, b) => a.order - b.order);
-  }
 
   function openCreate() {
     setForm({ ...emptyForm, assigneeId: user.id });
@@ -190,68 +243,31 @@ export function TaskBoard({
     setComment("");
   }
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (!over) return;
-    const activeTask = tasks.find((task) => task.id === active.id);
-    if (!activeTask || !canEditTask(user, activeTask)) {
-      toast.error("You can move tasks you own or that are assigned to you.");
-      return;
-    }
-
-    const overTask = tasks.find((task) => task.id === over.id);
-    const nextStatus = (overTask?.status ?? over.id) as TaskStatus;
-    if (!TASK_COLUMNS.some((column) => column.id === nextStatus)) return;
-
-    const source = columnTasks(activeTask.status);
-    const destination = nextStatus === activeTask.status ? source : columnTasks(nextStatus);
-    const oldIndex = source.findIndex((task) => task.id === active.id);
-    const newIndex = overTask ? destination.findIndex((task) => task.id === over.id) : destination.length;
-
-    let nextTasks = tasks.map((task) => (task.id === activeTask.id ? { ...task, status: nextStatus } : task));
-    const ordered =
-      nextStatus === activeTask.status
-        ? arrayMove(source, oldIndex, Math.max(newIndex, 0)).map((task) => task.id)
-        : [...destination.map((task) => task.id).filter((id) => id !== activeTask.id), activeTask.id];
-
-    if (nextStatus !== activeTask.status && overTask) {
-      const ids = destination.map((task) => task.id).filter((id) => id !== activeTask.id);
-      ids.splice(Math.max(newIndex, 0), 0, activeTask.id);
-      ordered.splice(0, ordered.length, ...ids);
-    }
-
-    nextTasks = nextTasks.map((task) => {
-      const order = ordered.indexOf(task.id);
-      return order >= 0 ? { ...task, order, status: nextStatus } : task;
-    });
-    setTasks(nextTasks);
-
-    startTransition(async () => {
-      const result = await moveTaskAction(activeTask.id, nextStatus, ordered);
-      if (!result.ok) toast.error(result.error);
-    });
-  }
-
   async function saveCreate() {
-    const result = await createTaskAction({
-      title: form.title,
-      description: form.description,
-      status: form.status,
-      priority: form.priority,
-      assigneeId: form.assigneeId || null,
-      dueDate: form.dueDate || null,
-      tags: form.tags
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter(Boolean),
-    });
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
+    setPending(true);
+    try {
+      const result = await createTaskAction({
+        title: form.title,
+        description: form.description,
+        status: form.status,
+        priority: form.priority,
+        assigneeId: form.assigneeId || null,
+        dueDate: form.dueDate || null,
+        tags: form.tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(result.message);
+      setCreateOpen(false);
+      router.refresh();
+    } finally {
+      setPending(false);
     }
-    toast.success(result.message);
-    setCreateOpen(false);
-    window.location.reload();
   }
 
   async function saveSelected() {
@@ -275,7 +291,7 @@ export function TaskBoard({
     }
     toast.success(result.message);
     setSelected(null);
-    window.location.reload();
+    router.refresh();
   }
 
   async function removeSelected() {
@@ -287,7 +303,7 @@ export function TaskBoard({
     }
     toast.success(result.message);
     setSelected(null);
-    window.location.reload();
+    router.refresh();
   }
 
   async function submitComment() {
@@ -299,150 +315,258 @@ export function TaskBoard({
     }
     toast.success(result.message);
     setComment("");
-    window.location.reload();
+    router.refresh();
   }
 
   const selectedComments = comments.filter((item) => item.taskId === selected?.id);
+  const canEditSelected = selected ? canEditTask(user, selected) : false;
+  const canDeleteSelected = selected
+    ? canManageAllTasks(user) || selected.creatorId === user.id
+    : false;
   const assignable = canAssignTasks(user)
     ? people.filter((person) => person.status !== "disabled")
     : people.filter((person) => person.id === user.id);
 
-  const fields = (
-    <div className="space-y-3">
-      <div>
-        <Label htmlFor="task-title">Title</Label>
-        <Input id="task-title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
-      </div>
-      <div>
-        <Label htmlFor="task-description">Description</Label>
-        <Textarea
-          id="task-description"
-          rows={4}
-          value={form.description}
-          onChange={(event) => setForm({ ...form, description: event.target.value })}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+  function renderFields(disabled: boolean) {
+    return (
+      <div className="space-y-3">
         <div>
-          <Label htmlFor="task-status">Status</Label>
-          <Select
-            id="task-status"
-            value={form.status}
-            onChange={(event) => setForm({ ...form, status: event.target.value as TaskStatus })}
-          >
-            {TASK_COLUMNS.map((column) => (
-              <option key={column.id} value={column.id}>
-                {column.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="task-priority">Priority</Label>
-          <Select
-            id="task-priority"
-            value={form.priority}
-            onChange={(event) => setForm({ ...form, priority: event.target.value as TaskPriority })}
-          >
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="urgent">Urgent</option>
-          </Select>
-        </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="task-assignee">Assignee</Label>
-          <Select
-            id="task-assignee"
-            value={form.assigneeId}
-            onChange={(event) => setForm({ ...form, assigneeId: event.target.value })}
-          >
-            <option value="">Unassigned</option>
-            {assignable.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="task-due">Due date</Label>
+          <Label htmlFor="task-title">Title</Label>
           <Input
-            id="task-due"
-            type="date"
-            value={form.dueDate}
-            onChange={(event) => setForm({ ...form, dueDate: event.target.value })}
+            id="task-title"
+            value={form.title}
+            disabled={disabled}
+            onChange={(event) => setForm({ ...form, title: event.target.value })}
+          />
+        </div>
+        <div>
+          <Label htmlFor="task-description">Description</Label>
+          <Textarea
+            id="task-description"
+            rows={3}
+            value={form.description}
+            disabled={disabled}
+            onChange={(event) => setForm({ ...form, description: event.target.value })}
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="task-status">Status</Label>
+            <Select
+              id="task-status"
+              value={form.status}
+              disabled={disabled}
+              onChange={(event) => setForm({ ...form, status: event.target.value as TaskStatus })}
+            >
+              {TASK_COLUMNS.map((column) => (
+                <option key={column.id} value={column.id}>
+                  {column.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="task-priority">Priority</Label>
+            <Select
+              id="task-priority"
+              value={form.priority}
+              disabled={disabled}
+              onChange={(event) => setForm({ ...form, priority: event.target.value as TaskPriority })}
+            >
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </Select>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="task-assignee">Assignee</Label>
+            <Select
+              id="task-assignee"
+              value={form.assigneeId}
+              disabled={disabled || !canAssignTasks(user)}
+              onChange={(event) => setForm({ ...form, assigneeId: event.target.value })}
+            >
+              <option value="">Unassigned</option>
+              {assignable.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="task-due">Due date</Label>
+            <Input
+              id="task-due"
+              type="date"
+              value={form.dueDate}
+              disabled={disabled}
+              onChange={(event) => setForm({ ...form, dueDate: event.target.value })}
+            />
+          </div>
+        </div>
+        <div>
+          <Label htmlFor="task-tags">Tags</Label>
+          <Input
+            id="task-tags"
+            value={form.tags}
+            placeholder="operations, weekly"
+            disabled={disabled}
+            onChange={(event) => setForm({ ...form, tags: event.target.value })}
           />
         </div>
       </div>
-      <div>
-        <Label htmlFor="task-tags">Tags</Label>
-        <Input
-          id="task-tags"
-          value={form.tags}
-          placeholder="operations, weekly"
-          onChange={(event) => setForm({ ...form, tags: event.target.value })}
-        />
-      </div>
-    </div>
-  );
+    );
+  }
 
   return (
-    <div className="space-y-5 p-4 sm:p-6 lg:p-8">
-      <motion.div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+    <div className="space-y-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:space-y-5 sm:p-6 lg:p-8">
+      <motion.div
+        className="space-y-3"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
         <div>
-          <h1 className="font-heading text-3xl font-semibold">Tasks</h1>
-          <p className="mt-1 text-sm text-ulo-ink/65">Plan, assign, and move work across the house.</p>
+          <h1 className="font-heading text-2xl font-semibold sm:text-3xl">Tasks</h1>
+          <p className="mt-1 hidden text-sm text-ulo-ink/65 sm:block">
+            Plan, assign, and move work across the house.
+          </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tasks" className="sm:w-52" />
-          <Select
-            aria-label="Task filter"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value as "all" | "mine")}
-            className="sm:w-40"
+
+        <div className="flex items-center gap-2">
+          <div
+            className="inline-flex shrink-0 rounded-lg border border-ulo-line bg-white p-1"
+            role="group"
+            aria-label="Task layout"
           >
-            <option value="all">All tasks</option>
-            <option value="mine">Assigned to me</option>
-          </Select>
-          <Button type="button" onClick={openCreate}>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={view === "grid"}
+              aria-label="Grid view"
+              className={cn(
+                "min-h-11 min-w-11 gap-1.5 px-0 sm:min-w-0 sm:px-3",
+                view === "grid" && "bg-ulo-mist text-ulo-deep",
+              )}
+              onClick={() => changeView("grid")}
+            >
+              <LayoutGrid size={16} />
+              <span className="hidden sm:inline">Grid</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={view === "list"}
+              aria-label="List view"
+              className={cn(
+                "min-h-11 min-w-11 gap-1.5 px-0 sm:min-w-0 sm:px-3",
+                view === "list" && "bg-ulo-mist text-ulo-deep",
+              )}
+              onClick={() => changeView("list")}
+            >
+              <List size={16} />
+              <span className="hidden sm:inline">List</span>
+            </Button>
+          </div>
+          <Button type="button" className="min-h-11 flex-1 sm:ml-auto sm:flex-none" onClick={openCreate}>
             <Plus size={16} />
             New task
           </Button>
         </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_11rem]">
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search tasks"
+            aria-label="Search tasks"
+            className="min-h-11"
+          />
+          <Select
+            aria-label="Task filter"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as "all" | "mine")}
+            className="min-h-11"
+          >
+            <option value="all">All tasks</option>
+            <option value="mine">Assigned to me</option>
+          </Select>
+        </div>
       </motion.div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
-        <div className="grid gap-3 xl:grid-cols-4">
-          {TASK_COLUMNS.map((column) => (
-            <Column
-              key={column.id}
-              status={column.id}
-              label={column.label}
-              tasks={columnTasks(column.id)}
-              people={people}
-              onOpen={openTask}
-            />
+      {visible.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-ulo-line bg-white px-4 py-10 text-center text-sm text-ulo-ink/55">
+          No tasks match this view.
+        </p>
+      ) : view === "grid" ? (
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
+          {visible.map((task) => (
+            <TaskGridCard key={task.id} task={task} people={people} onOpen={openTask} />
           ))}
         </div>
-      </DndContext>
-
-      <Modal open={createOpen} title="New task" onClose={() => setCreateOpen(false)}>
-        {fields}
-        <div className="mt-4 flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-            Cancel
-          </Button>
-          <Button type="button" onClick={saveCreate} disabled={pending}>
-            Create task
-          </Button>
+      ) : (
+        <div className="space-y-2">
+          <div className="hidden px-4 text-[11px] font-medium uppercase tracking-wide text-ulo-ink/45 sm:grid sm:grid-cols-[minmax(0,1.8fr)_7.5rem_6.5rem_8rem_5.5rem] sm:gap-3">
+            <span>Task</span>
+            <span>Status</span>
+            <span>Priority</span>
+            <span>Assignee</span>
+            <span className="text-right">Due</span>
+          </div>
+          {visible.map((task) => (
+            <TaskListRow key={task.id} task={task} people={people} onOpen={openTask} />
+          ))}
         </div>
+      )}
+
+      <Modal
+        open={createOpen}
+        title="New task"
+        onClose={() => setCreateOpen(false)}
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={() => void saveCreate()} disabled={pending}>
+              Create task
+            </Button>
+          </div>
+        }
+      >
+        {renderFields(false)}
       </Modal>
 
-      <Modal open={Boolean(selected)} title="Task details" onClose={() => setSelected(null)}>
-        {fields}
+      <Modal
+        open={Boolean(selected)}
+        title="Task details"
+        onClose={() => setSelected(null)}
+        footer={
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {canDeleteSelected ? (
+              <Button type="button" variant="danger" className="min-h-11 w-full sm:w-auto" onClick={removeSelected}>
+                Delete
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className={cn("gap-2", canEditSelected ? "grid grid-cols-2 sm:flex" : "flex")}>
+              <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={() => setSelected(null)}>
+                Close
+              </Button>
+              {canEditSelected ? (
+                <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={saveSelected}>
+                  Save
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        }
+      >
+        {renderFields(!canEditSelected)}
         <div className="mt-5 border-t border-ulo-line pt-4">
           <h3 className="font-heading text-sm font-semibold">Comments</h3>
           <div className="mt-2 space-y-2">
@@ -457,23 +581,16 @@ export function TaskBoard({
               );
             })}
           </div>
-          <div className="mt-3 flex gap-2">
-            <Input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Add a comment" />
-            <Button type="button" variant="secondary" onClick={submitComment}>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Input
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              placeholder="Add a comment"
+              aria-label="Add a comment"
+              className="min-w-0 flex-1"
+            />
+            <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={submitComment}>
               Send
-            </Button>
-          </div>
-        </div>
-        <div className="mt-4 flex justify-between gap-2">
-          <Button type="button" variant="danger" onClick={removeSelected}>
-            Delete
-          </Button>
-          <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={() => setSelected(null)}>
-              Close
-            </Button>
-            <Button type="button" onClick={saveSelected}>
-              Save
             </Button>
           </div>
         </div>

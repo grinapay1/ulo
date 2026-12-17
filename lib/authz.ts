@@ -13,6 +13,10 @@ export function canAssignTasks(user: SessionUser) {
   return hasPermission(user, "assign_tasks") || canManageAllTasks(user);
 }
 
+export function canManageAnnouncements(user: SessionUser) {
+  return hasPermission(user, "manage_announcements");
+}
+
 export function canEditTask(user: SessionUser, task: TaskRecord) {
   if (canManageAllTasks(user)) return true;
   return task.assigneeId === user.id || task.creatorId === user.id;

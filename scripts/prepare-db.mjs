@@ -20,4 +20,5 @@ if (local && process.env.ULO_SKIP_DOCKER !== "1") {
   run("docker", ["compose", "up", "-d", "--wait"]);
 }
 
+run("npx", ["prisma", "generate"]);
 run("npx", ["prisma", "migrate", "deploy"]);

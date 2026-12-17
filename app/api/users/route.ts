@@ -2,16 +2,13 @@ import { canManageUsers } from "@/lib/authz";
 import { isApiUser, requireApiUser } from "@/lib/api";
 import { hashPassword } from "@/lib/password";
 import { defaultPermissions, normalizePermissions } from "@/lib/permissions";
-import { createId, publicUsers, readDatabase, timestamp, updateDatabase } from "@/lib/store";
-import type { Permission, Role } from "@/lib/types";
-
-const roles: Role[] = ["admin", "manager", "staff"];
+import { createUserRecord, getUserByEmail, listPublicUsers } from "@/lib/store";
+import { USER_ROLES, type Permission, type Role } from "@/lib/types";
 
 export async function GET() {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
-  const db = await readDatabase();
-  return Response.json({ users: publicUsers(db.users) });
+  return Response.json({ users: await listPublicUsers() });
 }
 
 export async function POST(request: Request) {
@@ -39,20 +36,17 @@ export async function POST(request: Request) {
   }
 
   const role = body.role ?? "staff";
-  if (!roles.includes(role)) {
+  if (!USER_ROLES.includes(role)) {
     return Response.json({ error: "Choose a valid role." }, { status: 400 });
   }
 
   const email = body.email.trim().toLowerCase();
-  const db = await readDatabase();
-  if (db.users.some((item) => item.email.toLowerCase() === email)) {
+  if (await getUserByEmail(email)) {
     return Response.json({ error: "A staff account already uses that email." }, { status: 409 });
   }
 
-  const stamp = timestamp();
   const passwordHash = await hashPassword(body.password);
-  const created = {
-    id: createId("user"),
+  const created = await createUserRecord({
     name: body.name.trim(),
     email,
     passwordHash,
@@ -60,14 +54,8 @@ export async function POST(request: Request) {
     title: body.title?.trim() || "Staff",
     department: body.department?.trim() || "Operations",
     phone: body.phone?.trim() || "",
-    status: "invited" as const,
+    status: "invited",
     permissions: body.permissions ? normalizePermissions(body.permissions) : defaultPermissions(role),
-    createdAt: stamp,
-    updatedAt: stamp,
-  };
-
-  await updateDatabase((store) => {
-    store.users.push(created);
   });
 
   const { passwordHash: _passwordHash, ...safe } = created;

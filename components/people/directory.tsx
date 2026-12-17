@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Plus } from "lucide-react";
@@ -28,6 +29,7 @@ const emptyCreate = {
 };
 
 export function PeopleDirectory({ user, people }: { user: SessionUser; people: PublicUser[] }) {
+  const router = useRouter();
   const admin = canManageUsers(user);
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("all");
@@ -52,7 +54,7 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
     }
     toast.success(result.message);
     setCreateOpen(false);
-    window.location.reload();
+    router.refresh();
   }
 
   async function savePerson() {
@@ -74,7 +76,7 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
     }
     toast.success(result.message);
     setEditing(null);
-    window.location.reload();
+    router.refresh();
   }
 
   async function resetPersonPassword() {
@@ -95,7 +97,7 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
       return;
     }
     toast.success(result.message);
-    window.location.reload();
+    router.refresh();
   }
 
   function openEdit(person: PublicUser) {
@@ -223,11 +225,17 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       <motion.div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div>
-          <h1 className="font-heading text-3xl font-semibold">People</h1>
+          <h1 className="font-heading text-3xl font-semibold">Staffs</h1>
           <p className="mt-1 text-sm text-ulo-ink/65">The staff who make this house run.</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search people" className="sm:w-56" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search staffs"
+            aria-label="Search staffs"
+            className="sm:w-56"
+          />
           <Select
             aria-label="Department"
             value={department}

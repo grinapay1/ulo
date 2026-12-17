@@ -4,16 +4,40 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canAssignTasks, canEditTask, canManageAllTasks } from "@/lib/authz";
 import { requireSessionUser } from "@/lib/session";
-import { createId, readDatabase, timestamp, updateDatabase } from "@/lib/store";
-import type { TaskPriority, TaskStatus } from "@/lib/types";
+import {
+  createCommentRecord,
+  createTaskRecord,
+  deleteTaskRecord,
+  getTaskById,
+  getUserById,
+  listCommentsForTask,
+  moveTaskInColumn,
+  updateTaskRecord,
+} from "@/lib/store";
+import {
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  type TaskPriority,
+  type TaskRecord,
+  type TaskStatus,
+} from "@/lib/types";
 
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
+
+async function assertAssignableUser(assigneeId: string | null | undefined): Promise<ActionResult | null> {
+  if (!assigneeId) return null;
+  const assignee = await getUserById(assigneeId);
+  if (!assignee || assignee.status === "disabled") {
+    return { ok: false, error: "That person cannot take new work right now." };
+  }
+  return null;
+}
 
 const taskSchema = z.object({
   title: z.string().trim().min(2, "Enter a task title."),
   description: z.string().trim().max(2000).optional(),
-  status: z.enum(["todo", "in_progress", "review", "done"]),
-  priority: z.enum(["low", "medium", "high", "urgent"]),
+  status: z.enum(TASK_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
   assigneeId: z.string().nullable().optional(),
   dueDate: z.string().nullable().optional(),
   tags: z.array(z.string()).optional(),
@@ -50,30 +74,22 @@ export async function createTaskAction(input: {
   if (!canAssignTasks(session) && parsed.data.assigneeId && parsed.data.assigneeId !== session.id) {
     return { ok: false, error: "You can assign tasks to yourself." };
   }
+  const assigneeError = await assertAssignableUser(parsed.data.assigneeId);
+  if (assigneeError) return assigneeError;
 
-  const stamp = timestamp();
-  const id = createId("task");
-
-  await updateDatabase((store) => {
-    const column = store.tasks.filter((task) => task.status === parsed.data.status);
-    store.tasks.push({
-      id,
-      title: parsed.data.title,
-      description: parsed.data.description ?? "",
-      status: parsed.data.status,
-      priority: parsed.data.priority,
-      assigneeId: parsed.data.assigneeId ?? null,
-      creatorId: session.id,
-      dueDate: parsed.data.dueDate || null,
-      tags: parsed.data.tags ?? [],
-      order: column.length,
-      createdAt: stamp,
-      updatedAt: stamp,
-    });
+  const created = await createTaskRecord({
+    title: parsed.data.title,
+    description: parsed.data.description ?? "",
+    status: parsed.data.status,
+    priority: parsed.data.priority,
+    assigneeId: parsed.data.assigneeId ?? null,
+    creatorId: session.id,
+    dueDate: parsed.data.dueDate || null,
+    tags: parsed.data.tags ?? [],
   });
 
   revalidateTasks();
-  return { ok: true, message: "Task created.", id };
+  return { ok: true, message: "Task created.", id: created.id };
 }
 
 export async function updateTaskAction(input: {
@@ -92,8 +108,7 @@ export async function updateTaskAction(input: {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the task details." };
   }
 
-  const db = await readDatabase();
-  const existing = db.tasks.find((task) => task.id === input.id);
+  const existing = await getTaskById(input.id);
   if (!existing) return { ok: false, error: "That task was not found." };
   if (!canEditTask(session, existing)) {
     return { ok: false, error: "You can edit tasks you own or that are assigned to you." };
@@ -106,18 +121,19 @@ export async function updateTaskAction(input: {
   ) {
     return { ok: false, error: "You can assign tasks to yourself." };
   }
+  if (parsed.data.assigneeId !== existing.assigneeId) {
+    const assigneeError = await assertAssignableUser(parsed.data.assigneeId);
+    if (assigneeError) return assigneeError;
+  }
 
-  await updateDatabase((store) => {
-    const target = store.tasks.find((task) => task.id === input.id);
-    if (!target) return;
-    target.title = parsed.data.title;
-    target.description = parsed.data.description ?? "";
-    target.status = parsed.data.status;
-    target.priority = parsed.data.priority;
-    target.assigneeId = parsed.data.assigneeId ?? null;
-    target.dueDate = parsed.data.dueDate || null;
-    target.tags = parsed.data.tags ?? target.tags;
-    target.updatedAt = timestamp();
+  await updateTaskRecord(input.id, {
+    title: parsed.data.title,
+    description: parsed.data.description ?? "",
+    status: parsed.data.status,
+    priority: parsed.data.priority,
+    assigneeId: parsed.data.assigneeId ?? null,
+    dueDate: parsed.data.dueDate || null,
+    tags: parsed.data.tags ?? existing.tags,
   });
 
   revalidateTasks();
@@ -130,27 +146,31 @@ export async function moveTaskAction(
   orderedIds: string[],
 ): Promise<ActionResult> {
   const session = await requireSessionUser();
-  const db = await readDatabase();
-  const existing = db.tasks.find((task) => task.id === id);
+  if (!TASK_STATUSES.includes(status)) {
+    return { ok: false, error: "Choose a valid status." };
+  }
+
+  const existing = await getTaskById(id);
   if (!existing) return { ok: false, error: "That task was not found." };
   if (!canEditTask(session, existing)) {
     return { ok: false, error: "You can move tasks you own or that are assigned to you." };
   }
 
-  await updateDatabase((store) => {
-    const target = store.tasks.find((task) => task.id === id);
-    if (!target) return;
-    target.status = status;
-    target.updatedAt = timestamp();
-    orderedIds.forEach((taskId, index) => {
-      const task = store.tasks.find((item) => item.id === taskId);
-      if (task) {
-        task.status = status;
-        task.order = index;
-        task.updatedAt = timestamp();
-      }
-    });
-  });
+  const uniqueIds = [...new Set(orderedIds.filter(Boolean))];
+  const related = await Promise.all(uniqueIds.map((taskId) => getTaskById(taskId)));
+  const editableIds = new Set(
+    related
+      .filter((task): task is TaskRecord => task !== null && canEditTask(session, task))
+      .map((task) => task.id),
+  );
+  editableIds.add(id);
+
+  const moved = await moveTaskInColumn(
+    id,
+    status,
+    orderedIds.filter((taskId) => editableIds.has(taskId)),
+  );
+  if (!moved) return { ok: false, error: "That task was not found." };
 
   revalidateTasks();
   return { ok: true };
@@ -158,18 +178,13 @@ export async function moveTaskAction(
 
 export async function deleteTaskAction(id: string): Promise<ActionResult> {
   const session = await requireSessionUser();
-  const db = await readDatabase();
-  const existing = db.tasks.find((task) => task.id === id);
+  const existing = await getTaskById(id);
   if (!existing) return { ok: false, error: "That task was not found." };
   if (!canManageAllTasks(session) && existing.creatorId !== session.id) {
     return { ok: false, error: "Only the creator or someone who manages tasks can delete this task." };
   }
 
-  await updateDatabase((store) => {
-    store.tasks = store.tasks.filter((task) => task.id !== id);
-    store.comments = store.comments.filter((comment) => comment.taskId !== id);
-  });
-
+  await deleteTaskRecord(id);
   revalidateTasks();
   return { ok: true, message: "Task deleted." };
 }
@@ -179,20 +194,19 @@ export async function addTaskCommentAction(taskId: string, body: string): Promis
   const text = body.trim();
   if (text.length < 1) return { ok: false, error: "Write a comment first." };
 
-  const db = await readDatabase();
-  const task = db.tasks.find((item) => item.id === taskId);
+  const task = await getTaskById(taskId);
   if (!task) return { ok: false, error: "That task was not found." };
 
-  await updateDatabase((store) => {
-    store.comments.push({
-      id: createId("comment"),
-      taskId,
-      authorId: session.id,
-      body: text,
-      createdAt: timestamp(),
-    });
+  await createCommentRecord({
+    taskId,
+    authorId: session.id,
+    body: text,
   });
 
   revalidateTasks();
   return { ok: true, message: "Comment added." };
+}
+
+export async function getTaskCommentsAction(taskId: string) {
+  return listCommentsForTask(taskId);
 }
