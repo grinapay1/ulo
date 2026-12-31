@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { ServiceWorkerRegister } from "@/components/push/sw-register";
 import { RealtimeProvider, useRealtime } from "@/components/realtime/provider";
 import { Avatar } from "@/components/ui/avatar";
 import { logoutAction } from "@/lib/actions/auth";
@@ -244,6 +245,7 @@ function ShellChrome({ user, children }: { user: SessionUser; children: React.Re
 export function AppShell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
   return (
     <RealtimeProvider user={user}>
+      <ServiceWorkerRegister />
       <ShellChrome user={user}>{children}</ShellChrome>
     </RealtimeProvider>
   );

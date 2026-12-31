@@ -1,5 +1,6 @@
 import { canAssignTasks, canEditTask, canManageAllTasks } from "@/lib/authz";
 import { isApiUser, requireApiUser } from "@/lib/api";
+import { notifyTaskAssignedPush } from "@/lib/push-notify";
 import { deleteTaskRecord, getTaskById, getUserById, listCommentsForTask, updateTaskRecord } from "@/lib/store";
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/lib/types";
 
@@ -72,6 +73,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     ...(body?.tags ? { tags: body.tags } : {}),
     ...(typeof body?.order === "number" ? { order: body.order } : {}),
   });
+
+  if (updated && body && "assigneeId" in body && updated.assigneeId !== existing.assigneeId) {
+    notifyTaskAssignedPush(updated, user.id);
+  }
 
   return Response.json({ task: updated });
 }

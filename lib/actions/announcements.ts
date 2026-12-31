@@ -10,6 +10,7 @@ import {
   updateAnnouncement,
 } from "@/lib/announcement-store";
 import { canManageAnnouncements } from "@/lib/authz";
+import { notifyAnnouncementPush } from "@/lib/push-notify";
 import { requireSessionUser } from "@/lib/session";
 import type { AnnouncementRecord } from "@/lib/types";
 
@@ -74,6 +75,7 @@ export async function createAnnouncementAction(input: {
     companyId: session.companyId,
   });
   publishAnnouncementEvent({ type: "announcement.created", announcement });
+  void notifyAnnouncementPush(announcement, session.id).catch(() => undefined);
   revalidateAnnouncements();
   return { ok: true, announcement };
 }

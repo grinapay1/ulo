@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canAssignTasks, canEditTask, canManageAllTasks } from "@/lib/authz";
+import { notifyTaskAssignedPush } from "@/lib/push-notify";
 import { requireSessionUser } from "@/lib/session";
 import {
   createCommentRecord,
@@ -99,6 +100,7 @@ export async function createTaskAction(input: {
     tags: parsed.data.tags ?? [],
   });
 
+  notifyTaskAssignedPush(created, session.id);
   revalidateTasks();
   return { ok: true, message: "Task created.", id: created.id };
 }
@@ -137,7 +139,7 @@ export async function updateTaskAction(input: {
     if (assigneeError) return assigneeError;
   }
 
-  await updateTaskRecord(input.id, {
+  const updated = await updateTaskRecord(input.id, {
     title: parsed.data.title,
     description: parsed.data.description ?? "",
     status: parsed.data.status,
@@ -146,6 +148,12 @@ export async function updateTaskAction(input: {
     dueDate: parsed.data.dueDate || null,
     tags: parsed.data.tags ?? existing.tags,
   });
+
+  // Only a genuine (re)assignment notifies — edits by the assignee or to
+  // their own tasks stay quiet (the helper also skips self-assignment).
+  if (updated && parsed.data.assigneeId !== existing.assigneeId) {
+    notifyTaskAssignedPush(updated, session.id);
+  }
 
   revalidateTasks();
   return { ok: true, message: "Task updated." };

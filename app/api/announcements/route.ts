@@ -2,6 +2,7 @@ import { isApiUser, requireApiUser } from "@/lib/api";
 import { publishAnnouncementEvent } from "@/lib/announcement-events";
 import { createAnnouncement, listAnnouncements } from "@/lib/announcement-store";
 import { canManageAnnouncements } from "@/lib/authz";
+import { notifyAnnouncementPush } from "@/lib/push-notify";
 
 export async function GET() {
   const user = await requireApiUser();
@@ -42,5 +43,6 @@ export async function POST(request: Request) {
     companyId: user.companyId,
   });
   publishAnnouncementEvent({ type: "announcement.created", announcement });
+  void notifyAnnouncementPush(announcement, user.id).catch(() => undefined);
   return Response.json({ announcement }, { status: 201 });
 }

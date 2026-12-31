@@ -6,6 +6,7 @@ import {
   publishChatMessage,
 } from "@/lib/chat-events";
 import { getChatChannelById } from "@/lib/chat-store";
+import { notifyChatMessagePush } from "@/lib/push-notify";
 import type { ChatChannelRecord, ChatMessageRecord } from "@/lib/types";
 
 export async function notifyChatMessage(channelId: string, message: ChatMessageRecord) {
@@ -19,6 +20,10 @@ export async function notifyChatMessage(channelId: string, message: ChatMessageR
     broadcast: channel.kind === "public",
     recipientIds: channel.kind === "public" ? undefined : channel.memberIds,
   });
+
+  // Background push for people who don't have Ulo open right now.
+  // Fire-and-forget: it never blocks or fails the message send.
+  void notifyChatMessagePush(channel, message).catch(() => undefined);
 }
 
 export async function notifyChatChannelUpsert(channelId: string, memberIds: string[]) {

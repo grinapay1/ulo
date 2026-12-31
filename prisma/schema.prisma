@@ -60,6 +60,7 @@ model Company {
   chatChannels  ChatChannel[]
   checkIns      CheckIn[]
   loginEvents   LoginEvent[]
+  pushSubscriptions PushSubscription[]
 
   @@index([slug])
 }
@@ -96,6 +97,7 @@ model User {
   checkIns        CheckIn[]
   loginEvents     LoginEvent[]
   attachments     TaskAttachment[]
+  pushSubscriptions PushSubscription[]
 
   @@index([department])
   @@index([status])
@@ -260,6 +262,28 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime
+}
+
+/// One browser/device Web Push subscription for a user. The endpoint is
+/// the push service URL for that device; p256dh/auth are the subscription
+/// keys the browser issued. Rows are deleted when the push service says
+/// the subscription is gone (404/410) or the user turns notifications off.
+model PushSubscription {
+  id         String   @id
+  userId     String
+  companyId  String?
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String   @default("")
+  createdAt  DateTime
+  lastSeenAt DateTime
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([companyId])
 }
 
 /// One row per successful sign-in, for the leaders-only HR history.

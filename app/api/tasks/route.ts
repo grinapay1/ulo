@@ -1,5 +1,6 @@
 import { canAssignTasks } from "@/lib/authz";
 import { isApiUser, requireApiUser } from "@/lib/api";
+import { notifyTaskAssignedPush } from "@/lib/push-notify";
 import { createTaskRecord, getUserById, listComments, listTasks } from "@/lib/store";
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/lib/types";
 
@@ -65,5 +66,6 @@ export async function POST(request: Request) {
     tags: body.tags ?? [],
   });
 
+  notifyTaskAssignedPush(created, user.id);
   return Response.json({ task: created }, { status: 201 });
 }

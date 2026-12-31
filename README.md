@@ -151,6 +151,58 @@ Never put the key in code, in the repo, or in chat.
 
 These are in-app internet calls, not phone-number (PSTN) dial-in.
 
+### Background notifications (Web Push — free)
+
+While Ulo is open, chat and announcements already update live (SSE).
+Background push covers the rest of the day: a notification lands on a
+person's phone or computer **even when Ulo is closed**, for:
+
+- a new chat message (channel members / the whole company for public
+  channels, sender excluded),
+- a task assigned or reassigned to them (not when they assign it to
+  themselves),
+- a new announcement (everyone active in the company except the author).
+
+It is the standard **Web Push** protocol — **free, with no provider
+account and nothing to subscribe to**. The server holds a VAPID keypair
+and delivers with the `web-push` package; each browser delivers through
+its own built-in push service.
+
+**Keys:** the keypair is generated once (on the server:
+`npx web-push generate-vapid-keys`) and stored **server-side only** in
+the `WEB_PUSH_VAPID_PUBLIC_KEY` / `WEB_PUSH_VAPID_PRIVATE_KEY` /
+`WEB_PUSH_VAPID_SUBJECT` env vars (the settings store keys
+`push.vapidPublicKey` / `push.vapidPrivateKey` / `push.vapidSubject`
+work as a fallback). The **private key never leaves the server** — it is
+not in git and no API returns it. Browsers receive only the public key,
+from the authenticated `GET /api/push/config` route, when a signed-in
+user turns notifications on.
+
+**How it fits together:**
+
+- `public/sw.js` is the service worker: it shows the notification
+  (title, short body, Ulo icon, tagged per event type) and opens/focuses
+  the right page on click — chat, tasks, or announcements. It is
+  registered automatically for signed-in users.
+- Subscriptions live in the `PushSubscription` table (one row per
+  device/browser, unique by endpoint). `POST /api/push/subscribe` and
+  `POST /api/push/unsubscribe` manage the signed-in user's own rows;
+  sends that the push service answers 404/410 are pruned automatically.
+- Profile → **Notifications on this device** is where each person turns
+  it on for the device in their hand, sees honest states (on, off,
+  blocked by the browser, unsupported), and can send themselves a test
+  notification.
+
+**Phones:** Android/Chrome and desktop browsers work from the browser
+tab. **iPhone/iPad need iOS 16.4 or later and Ulo installed to the home
+screen** (Share → Add to Home Screen) — Apple only allows Web Push
+inside the installed app, so Profile explains exactly that when it
+detects an uninstalled iOS browser.
+
+One honest limit: a notification reaching a real phone can only be
+proven on a real device — the first person to turn it on in Profile and
+tap **Send test notification** proves it for their device.
+
 ## Documentation
 
 Product and architecture plans live in [`docs/`](./docs/README.md), including the [chat and group voice plan](./docs/plans/chat-and-voice.md).

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
+import { PushSettings } from "@/components/profile/push-settings";
 import { changePasswordAction, type AuthFormState } from "@/lib/actions/auth";
 import { updateProfileAction } from "@/lib/actions/users";
 import { roleLabel } from "@/lib/authz";
@@ -86,6 +87,7 @@ export function ProfilePanel({ user, profile }: { user: SessionUser; profile: Pu
           </form>
         </section>
       </div>
+      <PushSettings />
     </div>
   );
 }
