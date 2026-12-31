@@ -94,11 +94,24 @@ the storage helpers in `lib/attachments.ts` are the one place to change.
 
 ### Learning & Development Centre
 
-The **Learning** page is in the main navigation: a centre page with
-Language learning, Skills for the job, and Company know-how categories.
-Courses are honestly marked “coming soon” — no courses are published yet.
-The page structure is ready for per-company courses and progress tracking
-in a later phase.
+The **Learning** page is in the main navigation. Course and lesson
+content lives as structured data in `lib/learning/courses.ts` — a new
+lesson is a data entry, not a new page — and is served at `/learning`,
+`/learning/[courseSlug]` and `/learning/[courseSlug]/[lessonSlug]`.
+Lessons render text, phrase cards, dialogues, steps, word lists and
+model posts, end with an optional instant-feedback quiz and a practice
+task, and a **Mark lesson complete** button records progress in the
+`LessonProgress` table (one row per user per lesson); course cards and
+course pages show each signed-in user's own progress.
+
+Two courses are published:
+
+- **Basic Communication in French** (bonus, A1) — Lesson 1
+  “Bonjour ! Greetings & Introductions” is complete; Lessons 2–4 show as
+  locked “coming next” entries with no fake content.
+- **Introduction to the Grina Platforms** — four lessons (the Grina
+  story, GrinaPay, Grina AI & Ulo, and telling the story on social
+  media), with the public-wording rules baked in.
 
 ### Companies / workspaces (selling Ulo as a service)
 

@@ -98,6 +98,7 @@ model User {
   loginEvents     LoginEvent[]
   attachments     TaskAttachment[]
   pushSubscriptions PushSubscription[]
+  lessonProgress  LessonProgress[]
 
   @@index([department])
   @@index([status])
@@ -284,6 +285,24 @@ model PushSubscription {
 
   @@index([userId])
   @@index([companyId])
+}
+
+/// Learning progress: one row per user per completed lesson. Course and
+/// lesson content lives in code (lib/learning/courses.ts); only progress
+/// is stored here, keyed by the course/lesson slugs from that catalogue.
+model LessonProgress {
+  id          String   @id
+  userId      String
+  courseSlug  String
+  lessonSlug  String
+  completedAt DateTime
+  createdAt   DateTime
+  updatedAt   DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseSlug, lessonSlug])
+  @@index([userId])
 }
 
 /// One row per successful sign-in, for the leaders-only HR history.
