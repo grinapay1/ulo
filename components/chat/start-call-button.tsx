@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, Minus, Phone, PhoneOff, X } from "lucide-react";
+import { Link2, Maximize2, Minimize2, Minus, Phone, PhoneOff, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 
-type ActiveCall = { startedByName: string; createdAt: string; mine: boolean };
+type ActiveCall = {
+  startedByName: string;
+  createdAt: string;
+  mine: boolean;
+  sharePath?: string | null;
+};
 type PanelMode = "docked" | "expanded" | "minimized";
 
 /**
@@ -122,7 +127,13 @@ export function StartCallButton({
         body: JSON.stringify({ channelId }),
       });
       const data = (await response.json().catch(() => null)) as
-        | { error?: string; joinUrl?: string; startedByName?: string; createdAt?: string }
+        | {
+            error?: string;
+            joinUrl?: string;
+            sharePath?: string;
+            startedByName?: string;
+            createdAt?: string;
+          }
         | null;
       if (!response.ok || !data?.joinUrl) {
         toast.error(data?.error ?? "Calls are not connected yet.");
@@ -134,6 +145,7 @@ export function StartCallButton({
           startedByName: data.startedByName,
           createdAt: data.createdAt,
           mine: wasActive ? wasActive.mine : true,
+          sharePath: data.sharePath ?? wasActive?.sharePath ?? null,
         });
         sawActiveRef.current = true;
       }
@@ -169,6 +181,17 @@ export function StartCallButton({
       setJoinUrl(null);
     } finally {
       setEnding(false);
+    }
+  }
+
+  async function copyMeetingLink() {
+    const sharePath = activeCall?.sharePath;
+    if (!sharePath) return;
+    try {
+      await navigator.clipboard.writeText(new URL(sharePath, window.location.origin).toString());
+      toast.success("Meeting link copied — anyone with it can join this call as a guest.");
+    } catch {
+      toast.error("Could not copy the link. Your browser blocked clipboard access.");
     }
   }
 
@@ -208,6 +231,19 @@ export function StartCallButton({
         )}
         {buttonLabel}
       </Button>
+
+      {activeCall?.sharePath ? (
+        <Button
+          type="button"
+          variant="secondary"
+          className="shrink-0 px-3 py-2 text-xs"
+          title="Copy a guest meeting link for this call — anyone with the link can join as a guest while the call is live"
+          onClick={() => void copyMeetingLink()}
+        >
+          <Link2 size={14} />
+          Copy meeting link
+        </Button>
+      ) : null}
 
       <Modal open={noticeOpen} title="Team calls are not connected yet" onClose={() => setNoticeOpen(false)}>
         <div className="space-y-3 text-sm leading-6 text-ulo-ink/75">
@@ -259,6 +295,18 @@ export function StartCallButton({
                 </span>
               </p>
               <div className="flex shrink-0 items-center gap-1">
+                {activeCall?.sharePath ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="px-2 py-1 text-xs"
+                    title="Copy guest meeting link"
+                    onClick={() => void copyMeetingLink()}
+                  >
+                    <Link2 size={14} />
+                    <span className="hidden sm:inline">Copy meeting link</span>
+                  </Button>
+                ) : null}
                 {showEndCall ? (
                   <Button
                     type="button"

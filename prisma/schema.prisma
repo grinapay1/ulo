@@ -320,6 +320,7 @@ model CallSession {
   roomName    String   @unique
   roomUrl     String
   startedById String
+  shareToken  String?
   createdAt   DateTime
   expiresAt   DateTime
 
@@ -329,6 +330,7 @@ model CallSession {
 
   @@index([companyId])
   @@index([expiresAt])
+  @@index([shareToken])
 }
 
 /// One row per successful sign-in, for the leaders-only HR history.

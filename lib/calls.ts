@@ -128,9 +128,45 @@ type CallSessionRow = {
   roomName: string;
   roomUrl: string;
   startedById: string;
+  shareToken: string | null;
   createdAt: Date;
   expiresAt: Date;
 };
+
+/* ------------------------------------------------------------------ */
+/* Guest meeting links                                                 */
+/*                                                                     */
+/* Every live call has a share token: /join/<token> lets a guest with  */
+/* the link type their name and join the same Daily room — no Ulo      */
+/* account, no Ulo session. The token is stored RAW in the CallSession */
+/* row (a deliberate tradeoff, documented in the README): the row is   */
+/* server-only, the token is only ever returned to authenticated       */
+/* channel members, and it dies with the call (row deleted on end,     */
+/* useless after the ~2h expiry). Guests receive only a Daily meeting  */
+/* token minted for the room — never any Ulo credential.               */
+/* ------------------------------------------------------------------ */
+
+const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,80}$/;
+
+function newShareToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+export function sharePathForToken(shareToken: string): string {
+  return `/join/${shareToken}`;
+}
+
+/** Return the session's share token, generating + saving one if missing. */
+async function ensureShareToken(session: CallSessionRow): Promise<string> {
+  if (session.shareToken) return session.shareToken;
+  const shareToken = newShareToken();
+  await getPrisma().callSession.update({
+    where: { id: session.id },
+    data: { shareToken },
+  });
+  session.shareToken = shareToken;
+  return shareToken;
+}
 
 async function startedByName(startedById: string): Promise<string> {
   const user = await getPrisma().user.findUnique({
@@ -160,6 +196,7 @@ export type ChannelCallJoin = {
   roomUrl: string;
   token: string;
   joinUrl: string;
+  sharePath: string;
   startedByName: string;
   createdAt: string;
 };
@@ -199,6 +236,7 @@ export async function joinOrStartChannelCall(input: {
           roomUrl: existing.roomUrl,
           token,
           joinUrl: `${existing.roomUrl}?t=${token}`,
+          sharePath: sharePathForToken(await ensureShareToken(existing)),
           startedByName: await startedByName(existing.startedById),
           createdAt: existing.createdAt.toISOString(),
         },
@@ -225,6 +263,7 @@ export async function joinOrStartChannelCall(input: {
         roomName: created.roomName,
         roomUrl: created.roomUrl,
         startedById: input.userId,
+        shareToken: newShareToken(),
         createdAt: new Date(),
         expiresAt: new Date(created.expiresAt * 1000),
       },
@@ -249,6 +288,7 @@ export async function joinOrStartChannelCall(input: {
         roomUrl: winner.roomUrl,
         token,
         joinUrl: `${winner.roomUrl}?t=${token}`,
+        sharePath: sharePathForToken(await ensureShareToken(winner)),
         startedByName: await startedByName(winner.startedById),
         createdAt: winner.createdAt.toISOString(),
       },
@@ -274,6 +314,7 @@ export async function joinOrStartChannelCall(input: {
       roomUrl: session.roomUrl,
       token,
       joinUrl: `${session.roomUrl}?t=${token}`,
+      sharePath: sharePathForToken(await ensureShareToken(session)),
       startedByName: input.userName,
       createdAt: session.createdAt.toISOString(),
     },
@@ -284,6 +325,9 @@ export type ActiveChannelCall = {
   startedByName: string;
   createdAt: string;
   mine: boolean;
+  /** Guest meeting link path (/join/<token>) — only ever returned to
+   *  authenticated channel members, via the calls GET route's access check. */
+  sharePath: string | null;
 };
 
 /** Live-call state for the UI: is a call running in this channel, and whose? */
@@ -300,6 +344,7 @@ export async function getChannelCallState(input: {
       startedByName: await startedByName(session.startedById),
       createdAt: session.createdAt.toISOString(),
       mine: session.startedById === input.userId,
+      sharePath: session.shareToken ? sharePathForToken(session.shareToken) : null,
     },
   };
 }
@@ -329,6 +374,77 @@ export async function endChannelCall(input: {
   if (config) await deleteDailyRoom(config, session.roomName);
   await deleteCallSession(session.id);
   return { status: "ended" };
+}
+
+/* ------------------------------------------------------------------ */
+/* Guest access via meeting link                                       */
+/* ------------------------------------------------------------------ */
+
+async function liveCallSessionByShareToken(shareToken: string): Promise<CallSessionRow | null> {
+  if (!SHARE_TOKEN_PATTERN.test(shareToken)) return null;
+  const session = await getPrisma().callSession.findFirst({ where: { shareToken } });
+  if (!session) return null;
+  if (session.expiresAt.getTime() <= Date.now()) {
+    await deleteCallSession(session.id);
+    return null;
+  }
+  return session;
+}
+
+export type GuestCallLookup =
+  | { status: "active"; startedByName: string }
+  | { status: "inactive" }
+  | { status: "unconfigured" };
+
+/** For the public /join/<token> page: is this meeting link live? */
+export async function getGuestCallLookup(shareToken: string): Promise<GuestCallLookup> {
+  const session = await liveCallSessionByShareToken(shareToken);
+  if (!session) return { status: "inactive" };
+  if (!(await getDailyConfig())) return { status: "unconfigured" };
+  return { status: "active", startedByName: await startedByName(session.startedById) };
+}
+
+export type GuestCallJoinResult =
+  | { status: "ok"; joinUrl: string; roomName: string; roomUrl: string }
+  | { status: "inactive" }
+  | { status: "unconfigured" }
+  | { status: "error" };
+
+/**
+ * Mint a Daily meeting token for a guest: same room as the team call,
+ * display name "<name> (guest)", a random guest user id, never an owner.
+ * Creates no Ulo account and no Ulo session — the guest's only credential
+ * is the short-lived Daily token itself.
+ */
+export async function joinGuestCall(input: {
+  shareToken: string;
+  name: string;
+}): Promise<GuestCallJoinResult> {
+  const session = await liveCallSessionByShareToken(input.shareToken);
+  if (!session) return { status: "inactive" };
+  const config = await getDailyConfig();
+  if (!config) return { status: "unconfigured" };
+
+  // If the Daily room is already gone, the link is dead — clean up so the
+  // team side also stops showing the call as live.
+  if ((await dailyRoomStatus(config, session.roomName)) === 404) {
+    await deleteCallSession(session.id);
+    return { status: "inactive" };
+  }
+
+  const token = await createDailyToken(config, {
+    roomName: session.roomName,
+    userId: `guest-${randomUUID()}`,
+    userName: `${input.name} (guest)`,
+    expiresAt: Math.floor(session.expiresAt.getTime() / 1000),
+  });
+  if (!token) return { status: "error" };
+  return {
+    status: "ok",
+    joinUrl: `${session.roomUrl}?t=${token}`,
+    roomName: session.roomName,
+    roomUrl: session.roomUrl,
+  };
 }
 
 /* ------------------------------------------------------------------ */

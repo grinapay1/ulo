@@ -157,6 +157,21 @@ Daily room and the session row. Expired sessions are cleaned up lazily.
 The Daily API key never reaches a browser: the API returns only the
 short-lived room URL + token.
 
+**Guest meeting links:** while a call is live, channel members see a
+**Copy meeting link** button (in the chat header and in the call
+panel). The link is `https://ulo.grinapay.eu/join/<token>`: anyone
+holding it opens a branded page, types their name, and joins the **same
+room** as a guest (display name "<name> (guest)") — no Ulo account and
+no Ulo session; the guest sees only the call, never Ulo itself. The
+link dies with the call: ending the call for everyone deletes the room
+and the session row, and the link also stops working at the call's ~2h
+expiry. One deliberate tradeoff: the share token is stored **raw** in
+the `CallSession` row (not hashed) so the link can be re-shown to
+channel members for as long as the call is live. The row is
+server-only, the token is returned only to authenticated channel
+members (via the access-checked calls API), and its whole lifetime is
+the call's — at most ~2 hours.
+
 **How the Daily key is set (server-side only):**
 
 - Preferred: the **one-time setup page** at `/setup/daily-key`. At deploy

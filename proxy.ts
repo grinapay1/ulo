@@ -7,7 +7,8 @@ const PUBLIC_PATHS = new Set(["/login", "/forgot-password", "/set-password", "/s
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
-  const isPublic = PUBLIC_PATHS.has(pathname);
+  // /join/<token> is the public guest meeting-link page (token in the path).
+  const isPublic = PUBLIC_PATHS.has(pathname) || pathname.startsWith("/join/");
   const isApi = pathname.startsWith("/api/");
 
   if (pathname === "/") {

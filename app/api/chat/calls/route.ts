@@ -89,6 +89,7 @@ export async function POST(request: Request) {
     roomUrl: result.call.roomUrl,
     token: result.call.token,
     joinUrl: result.call.joinUrl,
+    sharePath: result.call.sharePath,
     startedByName: result.call.startedByName,
     createdAt: result.call.createdAt,
   });
