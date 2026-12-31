@@ -304,7 +304,12 @@ export function ChatRoom({
                 ) : null}
               </div>
               <div className="flex shrink-0 gap-2">
-                <StartCallButton channelId={activeChannelId} callsEnabled={callsEnabled} />
+                <StartCallButton
+                  channelId={activeChannelId}
+                  callsEnabled={callsEnabled}
+                  currentUserId={user.id}
+                  canEndCall={user.role === "admin" || user.role === "manager"}
+                />
                 {activeChannel?.kind === "room" ? (
                   <Button
                     type="button"

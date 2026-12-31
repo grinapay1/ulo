@@ -61,6 +61,7 @@ model Company {
   checkIns      CheckIn[]
   loginEvents   LoginEvent[]
   pushSubscriptions PushSubscription[]
+  callSessions  CallSession[]
 
   @@index([slug])
 }
@@ -99,6 +100,7 @@ model User {
   attachments     TaskAttachment[]
   pushSubscriptions PushSubscription[]
   lessonProgress  LessonProgress[]
+  startedCallSessions CallSession[]   @relation("CallSessionStarter")
 
   @@index([department])
   @@index([status])
@@ -139,6 +141,7 @@ model ChatChannel {
 
   messages  ChatMessage[]
   members   ChatChannelMember[]
+  callSession CallSession?
   createdBy User?               @relation("ChatChannelCreator", fields: [createdById], references: [id], onDelete: SetNull)
   company   Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
 
@@ -303,6 +306,29 @@ model LessonProgress {
 
   @@unique([userId, courseSlug, lessonSlug])
   @@index([userId])
+}
+
+/// The one live team call for a chat channel, if any. A call is a single
+/// shared Daily room per channel: the first person to start creates the
+/// room and this row; everyone else who presses "Join call" gets their own
+/// meeting token for the SAME room. The row is removed when the starter
+/// (or an admin/manager) ends the call, and lazily once it has expired.
+model CallSession {
+  id          String   @id
+  channelId   String   @unique
+  companyId   String?
+  roomName    String   @unique
+  roomUrl     String
+  startedById String
+  createdAt   DateTime
+  expiresAt   DateTime
+
+  channel   ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  company   Company?    @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  startedBy User        @relation("CallSessionStarter", fields: [startedById], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([expiresAt])
 }
 
 /// One row per successful sign-in, for the leaders-only HR history.

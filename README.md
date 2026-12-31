@@ -142,10 +142,20 @@ so team calls are effectively free at small-team scale. Until the
 provider is connected, the button plainly says calls are not connected
 and the API returns `503` — nothing is faked.
 
-When connected, starting a call creates a private Daily room (Prebuilt
-UI, ~2 hours) plus a meeting token for the signed-in user, and the chat
-embeds the call in a panel. The Daily API key never reaches a browser:
-the API returns only the short-lived room URL + token.
+When connected, a channel has **one shared call at a time**: the first
+person to start creates a private Daily room (Prebuilt UI, ~2 hours)
+and a `CallSession` row for the channel; everyone else who presses the
+button gets their own meeting token for the **same room** and joins the
+call already in progress (the button shows "Join call" with the
+starter's name while a call is live — the chat polls the call state
+every ~15 seconds). The call sits in a docked panel (expandable,
+minimisable) so chat stays usable during the call; Daily Prebuilt
+inside the panel provides screen sharing and in-call chat. Leaving
+only closes your own panel — the person who started the call, or an
+admin/manager, can **end the call for everyone**, which deletes the
+Daily room and the session row. Expired sessions are cleaned up lazily.
+The Daily API key never reaches a browser: the API returns only the
+short-lived room URL + token.
 
 **How the Daily key is set (server-side only):**
 

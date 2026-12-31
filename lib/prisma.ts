@@ -9,7 +9,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /** Bump when generated Prisma models change so next dev drops a stale singleton. */
-const PRISMA_SCHEMA_STAMP = "lesson-progress-v4";
+const PRISMA_SCHEMA_STAMP = "call-sessions-v5";
 
 export function getPrisma() {
   if (globalForPrisma.prismaSchemaStamp !== PRISMA_SCHEMA_STAMP) {
