@@ -6,7 +6,7 @@ import { canManageAnnouncements } from "@/lib/authz";
 export async function GET() {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
-  const announcements = await listAnnouncements();
+  const announcements = await listAnnouncements(user.companyId);
   return Response.json({ announcements });
 }
 
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
     body: text,
     pinned: Boolean(body?.pinned),
     authorId: user.id,
+    companyId: user.companyId,
   });
   publishAnnouncementEvent({ type: "announcement.created", announcement });
   return Response.json({ announcement }, { status: 201 });

@@ -8,7 +8,7 @@ import { USER_ROLES, type Permission, type Role } from "@/lib/types";
 export async function GET() {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
-  return Response.json({ users: await listPublicUsers() });
+  return Response.json({ users: await listPublicUsers(user.companyId) });
 }
 
 export async function POST(request: Request) {
@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     phone: body.phone?.trim() || "",
     status: "invited",
     permissions: body.permissions ? normalizePermissions(body.permissions) : defaultPermissions(role),
+    companyId: user.companyId,
   });
 
   const { passwordHash: _passwordHash, ...safe } = created;

@@ -7,6 +7,8 @@ import {
   Bell,
   CalendarDays,
   CheckSquare,
+  ClipboardList,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -24,15 +26,21 @@ import { roleLabel } from "@/lib/authz";
 import type { SessionUser } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const nav = [
+type NavItem = { href: string; label: string; icon: LucideIcon; badgeKey?: "chat" | "announcements" };
+
+const nav: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/tasks", label: "Tasks", icon: CheckSquare },
   { href: "/chat", label: "Chat", icon: MessageCircle, badgeKey: "chat" as const },
   { href: "/announcements", label: "Announcements", icon: Bell, badgeKey: "announcements" as const },
   { href: "/people", label: "Staffs", icon: Users },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/learning", label: "Learning", icon: GraduationCap },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
+
+// Leaders only — the /hr page itself also checks this on the server.
+const leaderNav: NavItem[] = [{ href: "/hr", label: "HR — Who's in", icon: ClipboardList }];
 
 const soon: { href: string; label: string; icon: LucideIcon }[] = [
   // { href: "/documents", label: "Documents", icon: FileText },
@@ -43,7 +51,7 @@ function NavBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <span
-      className="ml-auto rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ulo-deep"
+      className="ml-auto rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ulo-navy-deep"
       aria-label={`${count} unread`}
     >
       {count > 99 ? "99+" : count}
@@ -74,7 +82,7 @@ function ShellChrome({ user, children }: { user: SessionUser; children: React.Re
   const links = (
     <>
       <div className="space-y-1">
-        {nav.map((item) => {
+        {(user.role === "admin" || user.role === "manager" ? [...nav.slice(0, 5), ...leaderNav, ...nav.slice(5)] : nav).map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           const badge = badgeFor(item.badgeKey);
@@ -85,7 +93,7 @@ function ShellChrome({ user, children }: { user: SessionUser; children: React.Re
               onNavigate={() => setOpen(false)}
               className={cn(
                 "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                active ? "bg-white text-ulo-deep shadow-sm" : "text-white/85 hover:bg-white/10",
+                active ? "bg-white text-ulo-navy-deep shadow-sm" : "text-white/85 hover:bg-white/10",
               )}
             >
               <Icon size={18} />
@@ -111,7 +119,7 @@ function ShellChrome({ user, children }: { user: SessionUser; children: React.Re
                   onNavigate={() => setOpen(false)}
                   className={cn(
                     "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm transition",
-                    active ? "bg-white text-ulo-deep" : "text-white/75 hover:bg-white/10",
+                    active ? "bg-white text-ulo-navy-deep" : "text-white/75 hover:bg-white/10",
                   )}
                 >
                   <span className="flex items-center gap-3">
@@ -179,7 +187,7 @@ function ShellChrome({ user, children }: { user: SessionUser; children: React.Re
           <div className="fixed inset-0 z-50 md:hidden">
             <button
               type="button"
-              className="absolute inset-0 cursor-pointer bg-ulo-deep/40"
+              className="absolute inset-0 cursor-pointer bg-ulo-navy-deep/40"
               aria-label="Dismiss menu"
               onClick={() => setOpen(false)}
             />

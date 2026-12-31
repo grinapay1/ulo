@@ -12,6 +12,9 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requirePageUser();
   const { id } = await params;
   const [people, { tasks }] = await Promise.all([getDirectory(), getTasksBundle()]);
+  // Company check: getDirectory() and getTasksBundle() are scoped to the
+  // viewer's company on the server, so a person from another company is
+  // simply not in this list and this page 404s for them.
   const person = people.find((item) => item.id === id);
   if (!person) notFound();
   const assigned = tasks.filter((task) => task.assigneeId === person.id);
@@ -19,7 +22,7 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
-      <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-green">
+      <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-gold">
         Back to staffs
       </Link>
       <section className="rounded-2xl border border-ulo-line bg-white p-6 shadow-sm">
@@ -32,7 +35,7 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Badge>{roleLabel(person.role)}</Badge>
-              <Badge tone={person.status === "disabled" ? "red" : "green"}>{person.status}</Badge>
+              <Badge tone={person.status === "disabled" ? "red" : "gold"}>{person.status}</Badge>
               {showPermissions
                 ? person.permissions.map((permission) => (
                     <Badge key={permission} tone="blue">

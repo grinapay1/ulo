@@ -1,24 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --ulo-green-light: #3cc54a;
-  --ulo-green: #1a9a3c;
-  --ulo-green-deep: #0a4a26;
-  --ulo-ink: #0a3d20;
-  --ulo-gradient: linear-gradient(45deg, #3cc54a 0%, #1a9a3c 55%, #0a4a26 100%);
-  --background: #f4faf6;
-  --foreground: #0a3d20;
+  /* Grina navy / gold — Ulo redesign (was green). Token names kept stable
+     where components already used them, values are the new palette. */
+  --ulo-navy: #0a1f44;
+  --ulo-navy-deep: #071630;
+  --ulo-navy-soft: #0a1a38;
+  --ulo-gold: #c9a227;
+  --ulo-gold-light: #e6c964;
+  --ulo-gold-soft: #f4e9c8;
+  --ulo-ink: #101828;
+  --ulo-muted: #52607a;
+  --ulo-gradient: linear-gradient(45deg, #071630 0%, #0a1f44 55%, #c9a227 130%);
+  --background: #f6f7fa;
+  --foreground: #101828;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-ulo-light: #3cc54a;
-  --color-ulo-green: #1a9a3c;
-  --color-ulo-deep: #0a4a26;
-  --color-ulo-ink: #0a3d20;
-  --color-ulo-mist: #f4faf6;
-  --color-ulo-line: #d5e7db;
+  --color-ulo-gold-light: #e6c964;
+  --color-ulo-gold: #c9a227;
+  --color-ulo-gold-soft: #f4e9c8;
+  --color-ulo-navy: #0a1f44;
+  --color-ulo-navy-deep: #071630;
+  --color-ulo-navy-soft: #0a1a38;
+  --color-ulo-ink: #101828;
+  --color-ulo-muted: #52607a;
+  --color-ulo-mist: #f6f7fa;
+  --color-ulo-line: #e2e7f0;
   --color-ulo-card: #ffffff;
   --font-sans: var(--font-inter);
   --font-heading: var(--font-poppins);
@@ -53,8 +63,8 @@ h4,
 
 .ulo-grid {
   background-image:
-    linear-gradient(to right, rgb(10 61 32 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(10 61 32 / 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgb(10 31 68 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(10 31 68 / 0.05) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -84,7 +94,7 @@ input[type="submit"] {
 }
 
 :focus-visible {
-  outline: 2px solid #1a9a3c;
+  outline: 2px solid #c9a227;
   outline-offset: 2px;
 }
 
@@ -138,7 +148,7 @@ input[type="submit"] {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgb(10 61 32 / 0.4);
+  color: rgb(82 96 122 / 0.9);
 }
 
 .ulo-daypicker .ulo-cal-weeks,

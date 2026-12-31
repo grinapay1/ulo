@@ -71,6 +71,7 @@ export async function createAnnouncementAction(input: {
     body: parsed.data.body,
     pinned: parsed.data.pinned,
     authorId: session.id,
+    companyId: session.companyId,
   });
   publishAnnouncementEvent({ type: "announcement.created", announcement });
   revalidateAnnouncements();

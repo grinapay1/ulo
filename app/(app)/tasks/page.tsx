@@ -5,8 +5,8 @@ import { getTasksBundle, requirePageUser } from "@/lib/queries";
 
 async function TasksContent() {
   const user = await requirePageUser();
-  const { tasks, comments, people } = await getTasksBundle();
-  return <TaskBoard user={user} initialTasks={tasks} people={people} comments={comments} />;
+  const { tasks, comments, people, attachments } = await getTasksBundle();
+  return <TaskBoard user={user} initialTasks={tasks} people={people} comments={comments} attachments={attachments} />;
 }
 
 export default function TasksPage() {

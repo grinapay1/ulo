@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
-import { getUserById } from "@/lib/store";
+import { getUserById, touchPresence } from "@/lib/store";
 import type { Role, SessionUser } from "@/lib/types";
 
 export const SESSION_COOKIE = "ulo_session";
@@ -84,6 +84,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     if (payload.iat < changedAt) return null;
   }
 
+  await touchPresence(user.id, user.lastSeenAt);
   return {
     id: user.id,
     name: user.name,
@@ -93,6 +94,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     department: user.department,
     status: user.status,
     permissions: user.permissions,
+    companyId: user.companyId ?? null,
   };
 });
 

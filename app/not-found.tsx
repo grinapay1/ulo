@@ -7,7 +7,7 @@ export default function NotFound() {
       <Logo variant="stacked" height={88} />
       <h1 className="mt-6 font-heading text-3xl font-semibold">This room is empty</h1>
       <p className="mt-2 text-sm text-ulo-ink/65">The page you asked for is not in the house.</p>
-      <Link href="/dashboard" className="mt-6 cursor-pointer rounded-lg bg-ulo-green px-4 py-2 text-sm font-medium text-white">
+      <Link href="/dashboard" className="mt-6 cursor-pointer rounded-lg bg-ulo-gold px-4 py-2 text-sm font-medium text-white">
         Go home
       </Link>
     </main>

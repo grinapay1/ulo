@@ -5,6 +5,7 @@ import { format, parseISO } from "date-fns";
 import { motion } from "framer-motion";
 import { Hash, Lock, MessageSquare, Plus, Send, Users } from "lucide-react";
 import { toast } from "sonner";
+import { StartCallButton } from "@/components/chat/start-call-button";
 import { useRealtime } from "@/components/realtime/provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -37,12 +38,14 @@ export function ChatRoom({
   people,
   initialChannelId,
   initialMessages,
+  callsEnabled = false,
 }: {
   user: SessionUser;
   channels: ChatChannelRecord[];
   people: PublicUser[];
   initialChannelId: string | null;
   initialMessages: ChatMessageRecord[];
+  callsEnabled?: boolean;
 }) {
   const { subscribe, setActiveChatChannel, chatUnreadByChannel, markChannelRead } = useRealtime();
   const [channels, setChannels] = useState(() => sortChannels(initialChannels));
@@ -300,17 +303,20 @@ export function ChatRoom({
                   </p>
                 ) : null}
               </div>
-              {activeChannel?.kind === "room" ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="shrink-0 px-3 py-2 text-xs"
-                  onClick={() => setMembersOpen(true)}
-                >
-                  <Users size={14} />
-                  Members
-                </Button>
-              ) : null}
+              <div className="flex shrink-0 gap-2">
+                <StartCallButton channelId={activeChannelId} callsEnabled={callsEnabled} />
+                {activeChannel?.kind === "room" ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="shrink-0 px-3 py-2 text-xs"
+                    onClick={() => setMembersOpen(true)}
+                  >
+                    <Users size={14} />
+                    Members
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </header>
 
@@ -337,7 +343,7 @@ export function ChatRoom({
                       <div
                         className={cn(
                           "max-w-[min(100%,28rem)] rounded-2xl px-3.5 py-2.5 shadow-sm",
-                          mine ? "bg-ulo-green text-white" : "border border-ulo-line bg-white",
+                          mine ? "bg-ulo-gold text-white" : "border border-ulo-line bg-white",
                         )}
                       >
                         <div
@@ -474,13 +480,13 @@ function ChannelButton({
       onClick={onClick}
       className={cn(
         "flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition",
-        active ? "bg-ulo-mist font-medium text-ulo-deep" : "text-ulo-ink/75 hover:bg-ulo-mist/70",
+        active ? "bg-ulo-mist font-medium text-ulo-navy-deep" : "text-ulo-ink/75 hover:bg-ulo-mist/70",
       )}
     >
       <ChannelIcon kind={channel.kind} />
       <span className="min-w-0 flex-1 truncate">{channel.displayName}</span>
       {unread > 0 ? (
-        <span className="rounded-full bg-ulo-green px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+        <span className="rounded-full bg-ulo-gold px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
           {unread > 99 ? "99+" : unread}
         </span>
       ) : null}
@@ -603,7 +609,7 @@ function PersonPicker({
                 type="checkbox"
                 checked={checked}
                 onChange={() => onToggle(person.id)}
-                className="cursor-pointer accent-ulo-green"
+                className="cursor-pointer accent-ulo-gold"
                 aria-label={person.name}
               />
               <Avatar name={person.name} size="sm" />

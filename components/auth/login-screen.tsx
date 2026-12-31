@@ -5,8 +5,8 @@ import { LoginForm } from "@/components/auth/login-form";
 
 export function LoginScreen() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#eef3ef] p-4 sm:p-8">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(10,74,38,0.12)] md:grid-cols-2">
+    <main className="flex min-h-screen items-center justify-center bg-ulo-mist p-4 sm:p-8">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(7,22,48,0.18)] md:grid-cols-2">
         <section className="ulo-gradient relative flex min-h-[320px] flex-col items-center justify-center px-8 py-12 text-center text-white md:min-h-[640px]">
           <Logo variant="mark-white" height={148} className="mx-auto" />
           <h1 className="mt-10 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -22,13 +22,9 @@ export function LoginScreen() {
           <div className="mt-8">
             <LoginForm />
           </div>
-          <div className="mt-6 rounded-xl border border-ulo-line bg-white/80 p-3 text-xs text-ulo-ink/70">
-            <p className="font-medium text-ulo-ink">Demo staff accounts</p>
-            <p className="mt-1">Admin: admin@grina.org · HomeAdmin123!</p>
-            <p>Manager: manager@grina.org · HomeManager123!</p>
-            <p>Staff: amaka@grina.org · HomeStaff123!</p>
-          </div>
-          <p className="mt-8 text-center text-xs text-ulo-ink/45">For Grina staff only · ulo.grina.org</p>
+          <p className="mt-8 text-center text-xs text-ulo-ink/45">
+            For your company&rsquo;s staff only · Use the work email and password your admin gave you.
+          </p>
         </section>
       </div>
     </main>

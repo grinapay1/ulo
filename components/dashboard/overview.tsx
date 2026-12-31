@@ -3,19 +3,26 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { format, parseISO } from "date-fns";
+import { CheckInPanel } from "@/components/hr/check-in-panel";
+import { WhosInList } from "@/components/hr/whos-in";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { roleLabel } from "@/lib/authz";
-import type { PublicUser, SessionUser, TaskRecord } from "@/lib/types";
+import type { WhosInEntry } from "@/lib/types";
+import type { CheckInRecord, PublicUser, SessionUser, TaskRecord } from "@/lib/types";
 
 export function DashboardOverview({
   user,
   tasks,
   people,
+  whosIn,
+  myCheckIn,
 }: {
   user: SessionUser;
   tasks: TaskRecord[];
   people: PublicUser[];
+  whosIn: WhosInEntry[];
+  myCheckIn: CheckInRecord | null;
 }) {
   const mine = tasks.filter((task) => task.assigneeId === user.id);
   const open = tasks.filter((task) => task.status !== "done");
@@ -50,18 +57,22 @@ export function DashboardOverview({
             transition={{ delay: index * 0.05 }}
           >
             <p className="text-[11px] leading-snug text-ulo-ink/60 sm:text-sm">{stat.label}</p>
-            <p className="mt-1 font-heading text-2xl font-semibold text-ulo-deep sm:mt-2 sm:text-3xl">
+            <p className="mt-1 font-heading text-2xl font-semibold text-ulo-navy-deep sm:mt-2 sm:text-3xl">
               {stat.value}
             </p>
           </motion.div>
         ))}
       </div>
 
+      <CheckInPanel myCheckIn={myCheckIn} />
+
+      <WhosInList entries={whosIn} />
+
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
             <h2 className="font-heading text-lg font-semibold">Your open work</h2>
-            <Link href="/tasks" className="cursor-pointer text-sm font-medium text-ulo-green">
+            <Link href="/tasks" className="cursor-pointer text-sm font-medium text-ulo-gold">
               Open tasks
             </Link>
           </div>
@@ -85,7 +96,7 @@ export function DashboardOverview({
                       </p>
                     </div>
                     <span className="shrink-0">
-                      <Badge tone={task.priority === "urgent" || task.priority === "high" ? "amber" : "green"}>
+                      <Badge tone={task.priority === "urgent" || task.priority === "high" ? "amber" : "gold"}>
                         {task.priority}
                       </Badge>
                     </span>
@@ -98,7 +109,7 @@ export function DashboardOverview({
         <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
             <h2 className="font-heading text-lg font-semibold">Staffs</h2>
-            <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-green">
+            <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-gold">
               View directory
             </Link>
           </div>

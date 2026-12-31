@@ -89,6 +89,7 @@ export async function createUserAction(input: {
     phone: parsed.data.phone ?? "",
     status: "invited",
     permissions,
+    companyId: session.companyId,
   });
 
   revalidatePeople();
@@ -119,10 +120,13 @@ export async function updateUserAction(input: {
   const email = parsed.data.email.toLowerCase();
   const [target, users, emailOwner] = await Promise.all([
     getUserById(input.id),
-    listUsers(),
+    listUsers(session.companyId),
     getUserByEmail(email),
   ]);
-  if (!target) return { ok: false, error: "That staff account was not found." };
+  // Company isolation: admins only manage accounts in their own company.
+  if (!target || target.companyId !== session.companyId) {
+    return { ok: false, error: "That staff account was not found." };
+  }
   if (emailOwner && emailOwner.id !== input.id) {
     return { ok: false, error: "A staff account already uses that email." };
   }
@@ -165,7 +169,9 @@ export async function resetUserPasswordAction(id: string, password: string): Pro
   }
 
   const target = await getUserById(id);
-  if (!target) return { ok: false, error: "That staff account was not found." };
+  if (!target || target.companyId !== session.companyId) {
+    return { ok: false, error: "That staff account was not found." };
+  }
 
   const passwordHash = await hashPassword(password);
   await updateUserRecord(id, {
@@ -212,8 +218,10 @@ export async function setUserStatusAction(id: string, status: UserStatus): Promi
     return { ok: false, error: "Choose a valid status." };
   }
 
-  const [target, users] = await Promise.all([getUserById(id), listUsers()]);
-  if (!target) return { ok: false, error: "That staff account was not found." };
+  const [target, users] = await Promise.all([getUserById(id), listUsers(session.companyId)]);
+  if (!target || target.companyId !== session.companyId) {
+    return { ok: false, error: "That staff account was not found." };
+  }
 
   const policy = validateUserMutation({
     actorId: session.id,

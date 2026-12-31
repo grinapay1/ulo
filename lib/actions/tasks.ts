@@ -24,13 +24,23 @@ import {
 
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 
-async function assertAssignableUser(assigneeId: string | null | undefined): Promise<ActionResult | null> {
+async function assertAssignableUser(assigneeId: string | null | undefined, companyId?: string | null): Promise<ActionResult | null> {
   if (!assigneeId) return null;
   const assignee = await getUserById(assigneeId);
   if (!assignee || assignee.status === "disabled") {
     return { ok: false, error: "That person cannot take new work right now." };
   }
+  if (companyId && assignee.companyId && assignee.companyId !== companyId) {
+    return { ok: false, error: "That person is not in your company." };
+  }
   return null;
+}
+
+async function assertSameCompanyTask(sessionCompanyId: string | null, taskId: string) {
+  const task = await getTaskById(taskId);
+  if (!task) return null;
+  if (sessionCompanyId && task.companyId && task.companyId !== sessionCompanyId) return null;
+  return task;
 }
 
 const taskSchema = z.object({
@@ -74,7 +84,7 @@ export async function createTaskAction(input: {
   if (!canAssignTasks(session) && parsed.data.assigneeId && parsed.data.assigneeId !== session.id) {
     return { ok: false, error: "You can assign tasks to yourself." };
   }
-  const assigneeError = await assertAssignableUser(parsed.data.assigneeId);
+  const assigneeError = await assertAssignableUser(parsed.data.assigneeId, session.companyId);
   if (assigneeError) return assigneeError;
 
   const created = await createTaskRecord({
@@ -84,6 +94,7 @@ export async function createTaskAction(input: {
     priority: parsed.data.priority,
     assigneeId: parsed.data.assigneeId ?? null,
     creatorId: session.id,
+    companyId: session.companyId,
     dueDate: parsed.data.dueDate || null,
     tags: parsed.data.tags ?? [],
   });
@@ -108,7 +119,7 @@ export async function updateTaskAction(input: {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the task details." };
   }
 
-  const existing = await getTaskById(input.id);
+  const existing = await assertSameCompanyTask(session.companyId, input.id);
   if (!existing) return { ok: false, error: "That task was not found." };
   if (!canEditTask(session, existing)) {
     return { ok: false, error: "You can edit tasks you own or that are assigned to you." };
@@ -122,7 +133,7 @@ export async function updateTaskAction(input: {
     return { ok: false, error: "You can assign tasks to yourself." };
   }
   if (parsed.data.assigneeId !== existing.assigneeId) {
-    const assigneeError = await assertAssignableUser(parsed.data.assigneeId);
+    const assigneeError = await assertAssignableUser(parsed.data.assigneeId, session.companyId);
     if (assigneeError) return assigneeError;
   }
 
@@ -150,7 +161,7 @@ export async function moveTaskAction(
     return { ok: false, error: "Choose a valid status." };
   }
 
-  const existing = await getTaskById(id);
+  const existing = await assertSameCompanyTask(session.companyId, id);
   if (!existing) return { ok: false, error: "That task was not found." };
   if (!canEditTask(session, existing)) {
     return { ok: false, error: "You can move tasks you own or that are assigned to you." };
@@ -178,7 +189,7 @@ export async function moveTaskAction(
 
 export async function deleteTaskAction(id: string): Promise<ActionResult> {
   const session = await requireSessionUser();
-  const existing = await getTaskById(id);
+  const existing = await assertSameCompanyTask(session.companyId, id);
   if (!existing) return { ok: false, error: "That task was not found." };
   if (!canManageAllTasks(session) && existing.creatorId !== session.id) {
     return { ok: false, error: "Only the creator or someone who manages tasks can delete this task." };
@@ -194,7 +205,7 @@ export async function addTaskCommentAction(taskId: string, body: string): Promis
   const text = body.trim();
   if (text.length < 1) return { ok: false, error: "Write a comment first." };
 
-  const task = await getTaskById(taskId);
+  const task = await assertSameCompanyTask(session.companyId, taskId);
   if (!task) return { ok: false, error: "That task was not found." };
 
   await createCommentRecord({

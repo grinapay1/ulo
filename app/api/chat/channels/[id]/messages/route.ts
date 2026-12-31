@@ -12,7 +12,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const allowed = await canAccessChatChannel(id, user.id);
   if (!allowed) return Response.json({ error: "Channel not found." }, { status: 404 });
-  const messages = await listChatMessages(id);
+  const messages = await listChatMessages(id, { viewerId: user.id });
   return Response.json({ messages });
 }
 

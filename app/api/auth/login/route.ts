@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { verifyPassword } from "@/lib/password";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
-import { getUserByEmail } from "@/lib/store";
+import { getUserByEmail, recordLogin } from "@/lib/store";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
@@ -38,6 +38,7 @@ export async function POST(request: Request) {
   }
 
   resetRateLimit(rateKey);
+  await recordLogin(user.id, user.companyId);
   const token = await createSessionToken(user.id, user.role, remember);
   const response = Response.json({
     user: {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createId, ensureSeeded, timestamp } from "@/lib/store";
+import { createId, DEFAULT_COMPANY_ID, ensureSeeded, timestamp } from "@/lib/store";
 import { getPrisma } from "@/lib/prisma";
 import type { AnnouncementRecord } from "@/lib/types";
 
@@ -10,6 +10,7 @@ function mapAnnouncement(row: {
   body: string;
   pinned: boolean;
   authorId: string;
+  companyId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }): AnnouncementRecord {
@@ -19,6 +20,7 @@ function mapAnnouncement(row: {
     body: row.body,
     pinned: row.pinned,
     authorId: row.authorId,
+    companyId: row.companyId ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -31,10 +33,11 @@ function sortAnnouncements(items: AnnouncementRecord[]) {
   });
 }
 
-export async function listAnnouncements(): Promise<AnnouncementRecord[]> {
+export async function listAnnouncements(companyId?: string | null): Promise<AnnouncementRecord[]> {
   await ensureSeeded();
   const prisma = getPrisma();
   const rows = await prisma.announcement.findMany({
+    ...(companyId ? { where: { companyId } } : {}),
     orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
   });
   return sortAnnouncements(rows.map(mapAnnouncement));
@@ -52,6 +55,7 @@ export async function createAnnouncement(input: {
   body: string;
   pinned?: boolean;
   authorId: string;
+  companyId?: string | null;
 }): Promise<AnnouncementRecord> {
   await ensureSeeded();
   const prisma = getPrisma();
@@ -63,6 +67,7 @@ export async function createAnnouncement(input: {
       body: input.body,
       pinned: Boolean(input.pinned),
       authorId: input.authorId,
+      companyId: input.companyId ?? DEFAULT_COMPANY_ID,
       createdAt: now,
       updatedAt: now,
     },

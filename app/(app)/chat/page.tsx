@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ChatRoom } from "@/components/chat/chat-room";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { callsConfigured } from "@/lib/calls";
 import { getChatBundle, requirePageUser } from "@/lib/queries";
 
 async function ChatContent() {
@@ -13,6 +14,7 @@ async function ChatContent() {
       people={people}
       initialChannelId={initialChannelId}
       initialMessages={initialMessages}
+      callsEnabled={callsConfigured()}
     />
   );
 }

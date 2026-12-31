@@ -6,7 +6,7 @@ import { TASK_PRIORITIES, TASK_STATUSES, type TaskPriority, type TaskStatus } fr
 export async function GET() {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
-  const [tasks, comments] = await Promise.all([listTasks(), listComments()]);
+  const [tasks, comments] = await Promise.all([listTasks(user.companyId), listComments(user.companyId)]);
   return Response.json({ tasks, comments });
 }
 
@@ -45,6 +45,9 @@ export async function POST(request: Request) {
   }
   if (assigneeId) {
     const assignee = await getUserById(assigneeId);
+    if (assignee && user.companyId && assignee.companyId && assignee.companyId !== user.companyId) {
+      return Response.json({ error: "That person is not in your company." }, { status: 400 });
+    }
     if (!assignee || assignee.status === "disabled") {
       return Response.json({ error: "That person cannot take new work right now." }, { status: 400 });
     }
@@ -57,6 +60,7 @@ export async function POST(request: Request) {
     priority,
     assigneeId,
     creatorId: user.id,
+    companyId: user.companyId,
     dueDate: body.dueDate ?? null,
     tags: body.tags ?? [],
   });

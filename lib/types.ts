@@ -18,8 +18,51 @@ export type UserRecord = {
   status: UserStatus;
   permissions: Permission[];
   passwordChangedAt: string | null;
+  companyId: string | null;
+  lastSeenAt: string | null;
+  lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type CompanyRecord = {
+  id: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CheckInMode = "office" | "home";
+
+export type CheckInRecord = {
+  id: string;
+  userId: string;
+  companyId: string | null;
+  date: string;
+  checkInAt: string;
+  checkOutAt: string | null;
+  mode: CheckInMode;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LoginEventRecord = {
+  id: string;
+  userId: string;
+  companyId: string | null;
+  createdAt: string;
+};
+
+export type TaskAttachmentRecord = {
+  id: string;
+  taskId: string;
+  uploadedById: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
 };
 
 export type PublicUser = Omit<UserRecord, "passwordHash">;
@@ -38,6 +81,7 @@ export type SessionUser = {
   department: string;
   status: UserStatus;
   permissions: Permission[];
+  companyId: string | null;
 };
 
 export type TaskRecord = {
@@ -50,6 +94,8 @@ export type TaskRecord = {
   creatorId: string;
   dueDate: string | null;
   tags: string[];
+  companyId: string | null;
+  attachmentCount?: number;
   order: number;
   createdAt: string;
   updatedAt: string;
@@ -73,6 +119,7 @@ export type ChatChannelRecord = {
   kind: ChatChannelKind;
   displayName: string;
   memberIds: string[];
+  companyId: string | null;
   createdById: string | null;
   createdAt: string;
   updatedAt: string;
@@ -92,6 +139,7 @@ export type AnnouncementRecord = {
   body: string;
   pinned: boolean;
   authorId: string;
+  companyId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -111,3 +159,9 @@ export const DEPARTMENTS = [
   "Product",
   "Field",
 ] as const;
+
+export type WhosInEntry = {
+  person: PublicUser;
+  checkIn: CheckInRecord | null;
+  online: boolean;
+};

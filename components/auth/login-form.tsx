@@ -38,11 +38,11 @@ export function LoginForm() {
           <input
             type="checkbox"
             name="remember"
-            className="h-4 w-4 cursor-pointer rounded border-ulo-line accent-ulo-green"
+            className="h-4 w-4 cursor-pointer rounded border-ulo-line accent-ulo-gold"
           />
           Keep me signed in
         </label>
-        <Link href="/forgot-password" className="cursor-pointer font-medium text-ulo-green hover:text-ulo-deep">
+        <Link href="/forgot-password" className="cursor-pointer font-medium text-ulo-gold hover:text-ulo-navy-deep">
           Forgot password?
         </Link>
       </div>

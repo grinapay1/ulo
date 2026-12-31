@@ -30,7 +30,7 @@ export function Modal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ulo-deep/45 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ulo-navy-deep/45 sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

@@ -205,7 +205,7 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
             <label key={permission.id} className="flex cursor-pointer items-start gap-2 text-sm text-ulo-ink">
               <input
                 type="checkbox"
-                className="mt-0.5 h-4 w-4 cursor-pointer accent-ulo-green"
+                className="mt-0.5 h-4 w-4 cursor-pointer accent-ulo-gold"
                 aria-label={permission.label}
                 checked={form.permissions.includes(permission.id)}
                 onChange={() => togglePermission(permission.id)}
@@ -276,14 +276,14 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
             <div className="flex items-start gap-3">
               <Avatar name={person.name} size="lg" />
               <div className="min-w-0 flex-1">
-                <Link href={`/people/${person.id}`} className="cursor-pointer font-heading text-lg font-semibold hover:text-ulo-green">
+                <Link href={`/people/${person.id}`} className="cursor-pointer font-heading text-lg font-semibold hover:text-ulo-gold">
                   {person.name}
                 </Link>
                 <p className="text-sm text-ulo-ink/60">{person.title}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Badge>{roleLabel(person.role)}</Badge>
                   <Badge tone="slate">{person.department}</Badge>
-                  <Badge tone={person.status === "disabled" ? "red" : person.status === "invited" ? "amber" : "green"}>
+                  <Badge tone={person.status === "disabled" ? "red" : person.status === "invited" ? "amber" : "gold"}>
                     {person.status}
                   </Badge>
                 </div>

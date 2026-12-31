@@ -18,7 +18,7 @@ export function ComingSoon({
         animate={{ opacity: 1, y: 0 }}
       >
         <Logo variant="stacked" height={88} className="mx-auto" />
-        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-ulo-green">Coming soon</p>
+        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-ulo-gold">Coming soon</p>
         <h1 className="mt-2 font-heading text-3xl font-semibold text-ulo-ink">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-ulo-ink/65">{description}</p>
       </motion.div>

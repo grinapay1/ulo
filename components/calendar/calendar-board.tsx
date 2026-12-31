@@ -29,9 +29,9 @@ const PRIORITY_RANK: Record<TaskPriority, number> = {
   urgent: 4,
 };
 
-const priorityTone: Record<TaskPriority, "slate" | "green" | "amber" | "red"> = {
+const priorityTone: Record<TaskPriority, "slate" | "gold" | "amber" | "red"> = {
   low: "slate",
-  medium: "green",
+  medium: "gold",
   high: "amber",
   urgent: "red",
 };
@@ -39,14 +39,14 @@ const priorityTone: Record<TaskPriority, "slate" | "green" | "amber" | "red"> = 
 function priorityDotClass(priority: TaskPriority) {
   if (priority === "urgent") return "bg-red-600";
   if (priority === "high") return "bg-amber-500";
-  if (priority === "medium") return "bg-ulo-green";
+  if (priority === "medium") return "bg-ulo-gold";
   return "bg-slate-400";
 }
 
 function dayAccentClass(priority: TaskPriority | null) {
   if (priority === "urgent") return "bg-red-50 ring-red-200/70";
   if (priority === "high") return "bg-amber-50 ring-amber-200/70";
-  if (priority === "medium") return "bg-[#f7fbf8] ring-ulo-green/25";
+  if (priority === "medium") return "bg-[#f7fbf8] ring-ulo-gold/25";
   if (priority === "low") return "bg-slate-50 ring-slate-200/80";
   return "bg-white ring-ulo-line/70";
 }
@@ -72,7 +72,7 @@ function TaskRow({
   return (
     <Link
       href="/tasks"
-      className="flex cursor-pointer items-start gap-3 rounded-xl border border-ulo-line bg-white px-3 py-3 shadow-sm transition active:scale-[0.99] hover:border-ulo-green/40"
+      className="flex cursor-pointer items-start gap-3 rounded-xl border border-ulo-line bg-white px-3 py-3 shadow-sm transition active:scale-[0.99] hover:border-ulo-gold/40"
     >
       <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", priorityDotClass(task.priority))} />
       <span className="min-w-0 flex-1">
@@ -185,14 +185,14 @@ export function CalendarBoard({
           "flex h-11 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg transition sm:h-14 sm:rounded-xl",
           "ring-1 ring-inset",
           modifiers.outside ? "bg-transparent opacity-30 ring-transparent" : dayAccentClass(top),
-          modifiers.selected && "ring-2 ring-ulo-green ring-offset-1 ring-offset-white",
+          modifiers.selected && "ring-2 ring-ulo-gold ring-offset-1 ring-offset-white",
           !modifiers.outside && "active:scale-[0.97]",
         )}
       >
         <span
           className={cn(
             "inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium text-ulo-ink sm:h-7 sm:w-7 sm:text-sm",
-            modifiers.today && "bg-ulo-green font-semibold text-white",
+            modifiers.today && "bg-ulo-gold font-semibold text-white",
           )}
         >
           {format(day.date, "d")}
@@ -284,7 +284,7 @@ export function CalendarBoard({
         "rounded-2xl border border-ulo-line bg-white p-4 shadow-sm",
         selectedTop === "urgent" && "border-red-200/80 bg-red-50/35",
         selectedTop === "high" && "border-amber-200/80 bg-amber-50/35",
-        selectedTop === "medium" && "border-ulo-green/30 bg-[#f7fbf8]",
+        selectedTop === "medium" && "border-ulo-gold/30 bg-[#f7fbf8]",
         selectedTop === "low" && "border-slate-200 bg-slate-50/45",
       )}
     >
@@ -343,7 +343,7 @@ export function CalendarBoard({
     <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-semibold text-ulo-ink">Your upcoming</h2>
-        <Link href="/tasks" className="cursor-pointer text-sm font-medium text-ulo-green">
+        <Link href="/tasks" className="cursor-pointer text-sm font-medium text-ulo-gold">
           Tasks
         </Link>
       </div>
@@ -482,7 +482,7 @@ export function CalendarBoard({
             aria-selected={mobilePane === "month"}
             className={cn(
               "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium transition",
-              mobilePane === "month" ? "bg-ulo-green text-white" : "text-ulo-ink/70",
+              mobilePane === "month" ? "bg-ulo-gold text-white" : "text-ulo-ink/70",
             )}
             onClick={() => setMobilePane("month")}
           >
@@ -495,7 +495,7 @@ export function CalendarBoard({
             aria-selected={mobilePane === "agenda"}
             className={cn(
               "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium transition",
-              mobilePane === "agenda" ? "bg-ulo-green text-white" : "text-ulo-ink/70",
+              mobilePane === "agenda" ? "bg-ulo-gold text-white" : "text-ulo-ink/70",
             )}
             onClick={() => setMobilePane("agenda")}
           >

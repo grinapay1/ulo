@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { motion } from "framer-motion";
-import { LayoutGrid, List, Plus } from "lucide-react";
+import { LayoutGrid, List, Paperclip, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
@@ -22,6 +22,7 @@ import {
   TASK_COLUMNS,
   type PublicUser,
   type SessionUser,
+  type TaskAttachmentRecord,
   type TaskComment,
   type TaskPriority,
   type TaskRecord,
@@ -33,16 +34,16 @@ type ViewMode = "grid" | "list";
 
 const VIEW_STORAGE_KEY = "ulo-tasks-view";
 
-const priorityTone: Record<TaskPriority, "slate" | "green" | "amber" | "red"> = {
+const priorityTone: Record<TaskPriority, "slate" | "gold" | "amber" | "red"> = {
   low: "slate",
-  medium: "green",
+  medium: "gold",
   high: "amber",
   urgent: "red",
 };
 
-const statusTone: Record<TaskStatus, "slate" | "green" | "amber" | "red"> = {
+const statusTone: Record<TaskStatus, "slate" | "gold" | "amber" | "red"> = {
   todo: "slate",
-  in_progress: "green",
+  in_progress: "gold",
   review: "amber",
   done: "slate",
 };
@@ -65,7 +66,7 @@ function TaskGridCard({
   return (
     <button
       type="button"
-      className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-ulo-line bg-white p-3 text-left shadow-sm transition active:scale-[0.99] hover:border-ulo-green/40 hover:shadow-md sm:min-h-[10.5rem] sm:p-4"
+      className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-ulo-line bg-white p-3 text-left shadow-sm transition active:scale-[0.99] hover:border-ulo-gold/40 hover:shadow-md sm:min-h-[10.5rem] sm:p-4"
       onClick={() => onOpen(task)}
     >
       <div className="flex items-start justify-between gap-1.5">
@@ -83,6 +84,11 @@ function TaskGridCard({
           {task.dueDate ? format(parseISO(task.dueDate), "d MMM") : "No date"}
         </span>
       </div>
+      {task.attachmentCount ? (
+        <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-ulo-ink/50">
+          <Paperclip size={11} /> {task.attachmentCount} file{task.attachmentCount === 1 ? "" : "s"}
+        </p>
+      ) : null}
       <div className="mt-2.5 flex min-w-0 items-center gap-2 border-t border-ulo-line/70 pt-2.5 sm:mt-3 sm:pt-3">
         {assignee ? (
           <>
@@ -111,7 +117,7 @@ function TaskListRow({
   return (
     <button
       type="button"
-      className="w-full cursor-pointer rounded-xl border border-ulo-line bg-white px-3 py-2.5 text-left transition active:scale-[0.995] hover:border-ulo-green/40 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1.8fr)_7.5rem_6.5rem_8rem_5.5rem] sm:items-center sm:gap-3 sm:px-4 sm:py-3"
+      className="w-full cursor-pointer rounded-xl border border-ulo-line bg-white px-3 py-2.5 text-left transition active:scale-[0.995] hover:border-ulo-gold/40 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1.8fr)_7.5rem_6.5rem_8rem_5.5rem] sm:items-center sm:gap-3 sm:px-4 sm:py-3"
       onClick={() => onOpen(task)}
     >
       {/* Mobile compact row */}
@@ -178,11 +184,13 @@ export function TaskBoard({
   initialTasks,
   people,
   comments,
+  attachments,
 }: {
   user: SessionUser;
   initialTasks: TaskRecord[];
   people: PublicUser[];
   comments: TaskComment[];
+  attachments: TaskAttachmentRecord[];
 }) {
   const router = useRouter();
   const [tasks, setTasks] = useState(initialTasks);
@@ -194,6 +202,7 @@ export function TaskBoard({
   const [form, setForm] = useState(emptyForm);
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     setView(readStoredView());
@@ -318,7 +327,31 @@ export function TaskBoard({
     router.refresh();
   }
 
+  async function uploadAttachment(file: File | null) {
+    if (!selected || !file) return;
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const response = await fetch(`/api/tasks/${selected.id}/attachments`, {
+        method: "POST",
+        body: form,
+        credentials: "same-origin",
+      });
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) {
+        toast.error(data?.error ?? "Could not attach that file.");
+        return;
+      }
+      toast.success("File attached.");
+      router.refresh();
+    } finally {
+      setUploading(false);
+    }
+  }
+
   const selectedComments = comments.filter((item) => item.taskId === selected?.id);
+  const selectedAttachments = attachments.filter((item) => item.taskId === selected?.id);
   const canEditSelected = selected ? canEditTask(user, selected) : false;
   const canDeleteSelected = selected
     ? canManageAllTasks(user) || selected.creatorId === user.id
@@ -449,7 +482,7 @@ export function TaskBoard({
               aria-label="Grid view"
               className={cn(
                 "min-h-11 min-w-11 gap-1.5 px-0 sm:min-w-0 sm:px-3",
-                view === "grid" && "bg-ulo-mist text-ulo-deep",
+                view === "grid" && "bg-ulo-mist text-ulo-navy-deep",
               )}
               onClick={() => changeView("grid")}
             >
@@ -463,7 +496,7 @@ export function TaskBoard({
               aria-label="List view"
               className={cn(
                 "min-h-11 min-w-11 gap-1.5 px-0 sm:min-w-0 sm:px-3",
-                view === "list" && "bg-ulo-mist text-ulo-deep",
+                view === "list" && "bg-ulo-mist text-ulo-navy-deep",
               )}
               onClick={() => changeView("list")}
             >
@@ -567,6 +600,48 @@ export function TaskBoard({
         }
       >
         {renderFields(!canEditSelected)}
+        <div className="mt-5 border-t border-ulo-line pt-4">
+          <h3 className="font-heading text-sm font-semibold">Files</h3>
+          <div className="mt-2 space-y-2">
+            {selectedAttachments.length === 0 ? (
+              <p className="text-xs text-ulo-ink/55">No files attached yet.</p>
+            ) : (
+              selectedAttachments.map((item) => {
+                const uploader = people.find((person) => person.id === item.uploadedById);
+                return (
+                  <a
+                    key={item.id}
+                    href={`/api/tasks/${item.taskId}/attachments/${item.id}`}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg bg-ulo-mist px-3 py-2 text-sm hover:bg-ulo-gold-soft"
+                  >
+                    <Paperclip size={14} className="shrink-0 text-ulo-navy" />
+                    <span className="min-w-0 flex-1 truncate">{item.fileName}</span>
+                    <span className="shrink-0 text-xs text-ulo-ink/50">
+                      {Math.max(1, Math.round(item.sizeBytes / 1024))} KB{uploader ? ` · ${uploader.name.split(" ")[0]}` : ""}
+                    </span>
+                  </a>
+                );
+              })
+            )}
+          </div>
+          {canEditSelected ? (
+            <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-white px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
+              <Paperclip size={15} />
+              {uploading ? "Attaching…" : "Attach a file"}
+              <input
+                type="file"
+                className="hidden"
+                accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip"
+                disabled={uploading}
+                onChange={(event) => {
+                  void uploadAttachment(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+          ) : null}
+          <p className="mt-1.5 text-[11px] text-ulo-ink/45">PDF, image, document, spreadsheet, text/CSV or ZIP · 10 MB max</p>
+        </div>
         <div className="mt-5 border-t border-ulo-line pt-4">
           <h3 className="font-heading text-sm font-semibold">Comments</h3>
           <div className="mt-2 space-y-2">

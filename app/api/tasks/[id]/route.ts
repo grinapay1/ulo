@@ -8,7 +8,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
   const task = await getTaskById(id);
-  if (!task) return Response.json({ error: "Task not found." }, { status: 404 });
+  if (!task || (user.companyId && task.companyId && task.companyId !== user.companyId)) return Response.json({ error: "Task not found." }, { status: 404 });
   return Response.json({
     task,
     comments: await listCommentsForTask(id),
@@ -20,7 +20,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
   const existing = await getTaskById(id);
-  if (!existing) return Response.json({ error: "Task not found." }, { status: 404 });
+  if (!existing || (user.companyId && existing.companyId && existing.companyId !== user.companyId)) return Response.json({ error: "Task not found." }, { status: 404 });
   if (!canEditTask(user, existing)) {
     return Response.json({ error: "You cannot edit this task." }, { status: 403 });
   }
@@ -81,7 +81,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
   const existing = await getTaskById(id);
-  if (!existing) return Response.json({ error: "Task not found." }, { status: 404 });
+  if (!existing || (user.companyId && existing.companyId && existing.companyId !== user.companyId)) return Response.json({ error: "Task not found." }, { status: 404 });
   if (!canManageAllTasks(user) && existing.creatorId !== user.id) {
     return Response.json({ error: "You cannot delete this task." }, { status: 403 });
   }

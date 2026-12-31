@@ -27,12 +27,12 @@ export function ForgotForm() {
             <Input id="email" name="email" type="email" placeholder="Enter your work email" required />
           </div>
           {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
-          {state?.success ? <p className="text-sm text-ulo-green">{state.success}</p> : null}
+          {state?.success ? <p className="text-sm text-ulo-gold">{state.success}</p> : null}
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Sending…" : "Request reset"}
           </Button>
         </form>
-        <Link href="/login" className="mt-5 inline-block cursor-pointer text-sm font-medium text-ulo-green">
+        <Link href="/login" className="mt-5 inline-block cursor-pointer text-sm font-medium text-ulo-gold">
           Back to sign in
         </Link>
       </div>

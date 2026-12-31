@@ -1,6 +1,15 @@
 # Ulo
 
-Ulo means “home” in Igbo. This is Grina’s in-house staff management app, built with Next.js, Tailwind CSS, and Framer Motion.
+Ulo means “home” in Igbo. Ulo is Grina's simple team management platform:
+sign in to work, see and update your tasks, chat with the team, and read
+announcements — with private management tools for team leaders. It is built
+with Next.js, Tailwind CSS, and Framer Motion.
+
+**Branding:** the Ulo logo (house/U mark + wordmark) keeps its original
+shape. Its colours are now Grina navy/gold — navy `#0A1F44` / `#071630` /
+`#0A1A38`, gold `#C9A227`, gold-soft `#F4E9C8`, background `#F6F7FA`,
+ink `#101828` — replacing the old green palette throughout the app and in
+every logo file in `public/brand/`.
 
 ## Run locally
 
@@ -27,11 +36,9 @@ Playwright builds the app, starts it on port 3100, and checks sign-in, staff man
 
 ## Demo accounts
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | admin@grina.org | HomeAdmin123! |
-| Manager | manager@grina.org | HomeManager123! |
-| Staff | amaka@grina.org | HomeStaff123! |
+Seeded demo accounts (admin / manager / staff) are listed in `lib/store.ts`.
+Their passwords are **not** printed on the sign-in page any more — share them
+privately with whoever needs to test, and change them before real use.
 
 Staff data is stored in PostgreSQL with targeted Prisma queries. An empty database is seeded on first read, and an existing `data/ulo.json` file is imported when the database has no staff yet.
 
@@ -39,10 +46,83 @@ Staff data is stored in PostgreSQL with targeted Prisma queries. An empty databa
 
 - Staff sign-in, sessions, profile, and password changes
 - User management for admins, including roles and assigned permissions
-- Task manager with grid/list views
-- Staff chat with channels, message history, and live updates over SSE
+- Task manager with grid/list views, status, priority, comments — and
+  **file attachments** on tasks (see below)
+- Staff chat with channels, rooms, direct messages, message history, and
+  live updates over SSE
 - Announcements feed with create/edit/pin/delete and live updates over SSE
-- Coming soon rooms for calendar, documents, and leave
+- Calendar; coming soon rooms for documents and leave
+
+### HR — check-in, who's in, who's online
+
+- Every staff member gets a big **Check in** button on the dashboard —
+  choose **Office** or **Home** — and **Check out** when done. One check-in
+  per person per day.
+- The dashboard **Who's in** panel shows who has checked in today, where
+  they are working from, a green **online** dot (seen in the last 5 minutes)
+  and last-seen times. All staff can see this panel.
+- Leaders (admin/manager) also get an **HR page** (`/hr`): today's
+  check-ins, who is online now, days present this week, and recent logins
+  (every successful sign-in is recorded). Access is enforced on the server —
+  staff are redirected away, not just missing a link.
+
+### File attachments on tasks
+
+Open a task to attach a file (PDF, common images, text/CSV, Office
+documents, ZIP; 10 MB max) and to download files others attached.
+**For now files are stored on the server's local disk** under
+`data/uploads/` (never in `public/`), and downloads go through an
+authenticated route that checks the task belongs to your company.
+**Production should move attachment storage to object storage**
+(e.g. S3/R2) so files survive redeploys and can be served at scale —
+the storage helpers in `lib/attachments.ts` are the one place to change.
+
+### Learning & Development Centre
+
+The **Learning** page is in the main navigation: a centre page with
+Language learning, Skills for the job, and Company know-how categories.
+Courses are honestly marked “coming soon” — no courses are published yet.
+The page structure is ready for per-company courses and progress tracking
+in a later phase.
+
+### Companies / workspaces (selling Ulo as a service)
+
+Every user, task, announcement, chat channel and check-in belongs to a
+**company**. The seeded Grina team is the first company (`company-grina`).
+Server-side queries for the directory, tasks, comments, announcements,
+chat channels and messages, HR, attachments, and admin user management
+are all scoped to the signed-in user's company, so one firm cannot list
+or open another firm's people, work or chats; cross-company records
+answer “not found”.
+
+One deliberate exception: **email addresses stay globally unique** across
+all companies, not unique per company. Sign-in finds the account by email
+alone, so one email must mean one account — allowing the same email in
+two companies would make login ambiguous and risk signing someone into
+the wrong workspace. A person who works for two firms needs a separate
+email address for each.
+
+Billing per company is not built yet — the company separation above is
+the foundation it will sit on.
+
+### Team calls (free, via Cloudflare RealtimeKit)
+
+Chat has a **Start call** button. Calls use Cloudflare RealtimeKit
+(managed WebRTC — see `docs/plans/chat-and-voice.md`), which includes
+10,000 free participant-minutes a month, so team calls are effectively
+free at small-team scale. Until the provider is connected, the button
+plainly says calls are not connected and the API returns `503` — nothing
+is faked.
+
+**The one step to enable free calls:**
+
+1. Create a free Cloudflare account, enable **RealtimeKit**, and create an app.
+2. Set `REALTIMEKIT_APP_ID` and `REALTIMEKIT_API_KEY` in the **server
+   environment only** (`.env.local` locally, the host's env in production).
+   Never put these keys in code, in the repo, or in chat.
+3. Restart Ulo. The Start call button then creates real call rooms.
+
+These are in-app internet calls, not phone-number (PSTN) dial-in.
 
 ## Documentation
 

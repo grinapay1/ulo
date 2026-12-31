@@ -79,7 +79,7 @@ export function ProfilePanel({ user, profile }: { user: SessionUser; profile: Pu
               <Input id="confirmPassword" name="confirmPassword" type="password" required />
             </div>
             {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
-            {state?.success ? <p className="text-sm text-ulo-green">{state.success}</p> : null}
+            {state?.success ? <p className="text-sm text-ulo-gold">{state.success}</p> : null}
             <Button type="submit" disabled={pending}>
               {pending ? "Updating…" : "Update password"}
             </Button>

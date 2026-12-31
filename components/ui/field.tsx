@@ -8,7 +8,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "w-full cursor-text rounded-lg border border-ulo-line bg-white px-3 py-2.5 text-sm text-ulo-ink outline-none transition placeholder:text-ulo-ink/40 focus:border-ulo-green",
+        "w-full cursor-text rounded-lg border border-ulo-line bg-white px-3 py-2.5 text-sm text-ulo-ink outline-none transition placeholder:text-ulo-ink/40 focus:border-ulo-gold",
         className,
       )}
       {...props}
@@ -20,7 +20,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        "w-full cursor-text rounded-lg border border-ulo-line bg-white px-3 py-2.5 text-sm text-ulo-ink outline-none transition placeholder:text-ulo-ink/40 focus:border-ulo-green",
+        "w-full cursor-text rounded-lg border border-ulo-line bg-white px-3 py-2.5 text-sm text-ulo-ink outline-none transition placeholder:text-ulo-ink/40 focus:border-ulo-gold",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        "w-full cursor-pointer rounded-lg border border-ulo-line bg-white px-3 py-2.5 text-sm text-ulo-ink outline-none transition focus:border-ulo-green",
+        "w-full cursor-pointer rounded-lg border border-ulo-line bg-white px-3 py-2.5 text-sm text-ulo-ink outline-none transition focus:border-ulo-gold",
         className,
       )}
       {...props}

@@ -203,7 +203,7 @@ export function AnnouncementsFeed({
                 transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.2) }}
                 className={cn(
                   "rounded-2xl border border-ulo-line bg-white p-5 shadow-sm",
-                  item.pinned && "border-ulo-green/40 bg-[#f7fbf8]",
+                  item.pinned && "border-ulo-gold/40 bg-[#f7fbf8]",
                 )}
               >
                 <div className="space-y-3">
@@ -211,7 +211,7 @@ export function AnnouncementsFeed({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         {item.pinned ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-ulo-green/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ulo-deep">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-ulo-gold/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ulo-navy-deep">
                             <Pin size={12} />
                             Pinned
                           </span>

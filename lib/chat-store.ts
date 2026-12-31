@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createId, ensureSeeded, timestamp } from "@/lib/store";
+import { createId, DEFAULT_COMPANY_ID, ensureSeeded, timestamp } from "@/lib/store";
 import { getPrisma } from "@/lib/prisma";
 import type { ChatChannelKind, ChatChannelRecord, ChatMessageRecord } from "@/lib/types";
 
@@ -32,6 +32,7 @@ type ChannelRow = {
   description: string;
   kind: ChatChannelKind;
   dmKey: string | null;
+  companyId: string | null;
   createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -69,6 +70,7 @@ function mapChannel(channel: ChannelRow, viewerId: string): ChatChannelRecord {
     kind: channel.kind,
     displayName,
     memberIds,
+    companyId: channel.companyId ?? null,
     createdById: channel.createdById,
     createdAt: channel.createdAt.toISOString(),
     updatedAt: channel.updatedAt.toISOString(),
@@ -91,6 +93,11 @@ function mapMessage(message: {
   };
 }
 
+async function companyOfUser(userId: string): Promise<string> {
+  const user = await getPrisma().user.findUnique({ where: { id: userId }, select: { companyId: true } });
+  return user?.companyId ?? DEFAULT_COMPANY_ID;
+}
+
 const channelInclude = {
   members: {
     include: { user: { select: { id: true, name: true } } },
@@ -100,43 +107,52 @@ const channelInclude = {
 const CHAT_SEED_LOCK_KEY = 872315;
 let chatSeeding: Promise<void> | null = null;
 
-export async function ensureChatChannels() {
+export async function ensureChatChannels(companyId: string | null = DEFAULT_COMPANY_ID) {
   await ensureSeeded();
   if (chatSeeding) return chatSeeding;
 
   chatSeeding = (async () => {
     const prisma = getPrisma();
-    const existing = await prisma.chatChannel.findUnique({ where: { id: "channel-general" } });
+    const existing = await prisma.chatChannel.findFirst({
+      where: { companyId: companyId ?? DEFAULT_COMPANY_ID, slug: "general" },
+    });
     if (existing) return;
 
     await prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CHAT_SEED_LOCK_KEY})`;
-        const locked = await tx.chatChannel.findUnique({ where: { id: "channel-general" } });
+        const locked = await tx.chatChannel.findFirst({
+          where: { companyId: companyId ?? DEFAULT_COMPANY_ID, slug: "general" },
+        });
         if (locked) return;
 
         const stamp = new Date();
+        const isDefault = (companyId ?? DEFAULT_COMPANY_ID) === DEFAULT_COMPANY_ID;
         await tx.chatChannel.createMany({
           data: DEFAULT_CHANNELS.map((channel) => ({
-            id: channel.id,
+            id: isDefault ? channel.id : createId("channel"),
             name: channel.name,
             slug: channel.slug,
             description: channel.description,
             kind: "public",
+            companyId: companyId ?? DEFAULT_COMPANY_ID,
             createdAt: stamp,
             updatedAt: stamp,
           })),
         });
 
         const admin = await tx.user.findFirst({
-          where: { role: "admin", status: { not: "disabled" } },
+          where: { role: "admin", status: { not: "disabled" }, companyId: companyId ?? DEFAULT_COMPANY_ID },
           orderBy: { createdAt: "asc" },
         });
         if (admin) {
-          await tx.chatMessage.create({
+          const general = await tx.chatChannel.findFirst({
+            where: { companyId: companyId ?? DEFAULT_COMPANY_ID, slug: "general" },
+          });
+          if (general) await tx.chatMessage.create({
             data: {
               id: createId("msg"),
-              channelId: "channel-general",
+              channelId: general.id,
               authorId: admin.id,
               body: "Welcome to Ulo chat. This room is for the whole house.",
               createdAt: stamp,
@@ -159,18 +175,26 @@ export async function canAccessChatChannel(channelId: string, userId: string): P
     where: { id: channelId },
     select: {
       kind: true,
+      companyId: true,
       members: { where: { userId }, select: { id: true } },
     },
   });
   if (!channel) return false;
+  // Company isolation: a channel from another company is never accessible.
+  const viewerCompanyId = await companyOfUser(userId);
+  if ((channel.companyId ?? DEFAULT_COMPANY_ID) !== viewerCompanyId) return false;
   if (channel.kind === "public") return true;
   return channel.members.length > 0;
 }
 
-export async function listChatChannelsForUser(userId: string): Promise<ChatChannelRecord[]> {
-  await ensureChatChannels();
+export async function listChatChannelsForUser(
+  userId: string,
+  companyId?: string | null,
+): Promise<ChatChannelRecord[]> {
+  await ensureChatChannels(companyId);
   const channels = await getPrisma().chatChannel.findMany({
     where: {
+      ...(companyId ? { companyId } : {}),
       OR: [{ kind: "public" }, { members: { some: { userId } } }],
     },
     include: channelInclude,
@@ -214,9 +238,17 @@ export async function getChatChannelById(
 
 export async function listChatMessages(
   channelId: string,
-  { limit = 100 }: { limit?: number } = {},
+  {
+    limit = 100,
+    viewerId,
+  }: { limit?: number; viewerId?: string } = {},
 ): Promise<ChatMessageRecord[]> {
   await ensureChatChannels();
+  // Company safety lives here, not only in callers: when a viewer is given,
+  // messages are only returned if that viewer may access the channel —
+  // canAccessChatChannel rejects channels from another company outright.
+  // Callers that list messages for a signed-in user must pass viewerId.
+  if (viewerId && !(await canAccessChatChannel(channelId, viewerId))) return [];
   const messages = await getPrisma().chatMessage.findMany({
     where: { channelId },
     orderBy: { createdAt: "asc" },
@@ -257,8 +289,9 @@ export async function getOrCreateDm(input: {
   }
 
   const prisma = getPrisma();
+  const viewerCompanyId = await companyOfUser(input.viewerId);
   const other = await prisma.user.findFirst({
-    where: { id: input.otherUserId, status: { not: "disabled" } },
+    where: { id: input.otherUserId, status: { not: "disabled" }, companyId: viewerCompanyId },
     select: { id: true, name: true },
   });
   if (!other) throw new Error("That person was not found.");
@@ -280,6 +313,7 @@ export async function getOrCreateDm(input: {
         slug: `dm-${dmKey.replace(/:/g, "-")}`,
         description: "",
         kind: "dm",
+        companyId: await companyOfUser(input.viewerId),
         dmKey,
         createdById: input.viewerId,
         createdAt: stamp,
@@ -311,8 +345,9 @@ export async function createChatRoom(input: {
 
   const prisma = getPrisma();
   const uniqueMemberIds = [...new Set([input.createdById, ...(input.memberIds ?? [])])];
+  const creatorCompanyId = await companyOfUser(input.createdById);
   const people = await prisma.user.findMany({
-    where: { id: { in: uniqueMemberIds }, status: { not: "disabled" } },
+    where: { id: { in: uniqueMemberIds }, status: { not: "disabled" }, companyId: creatorCompanyId },
     select: { id: true },
   });
   if (people.length !== uniqueMemberIds.length) {
@@ -324,7 +359,12 @@ export async function createChatRoom(input: {
   const baseSlug = slugify(name);
   let slug = baseSlug;
   let attempt = 0;
-  while (await prisma.chatChannel.findUnique({ where: { slug } })) {
+  while (
+    await prisma.chatChannel.findFirst({
+      where: { slug, companyId: creatorCompanyId },
+      select: { id: true },
+    })
+  ) {
     attempt += 1;
     slug = `${baseSlug}-${attempt}`;
   }
@@ -336,6 +376,7 @@ export async function createChatRoom(input: {
       slug,
       description: input.description?.trim() ?? "",
       kind: "room",
+      companyId: creatorCompanyId,
       createdById: input.createdById,
       createdAt: stamp,
       updatedAt: stamp,
@@ -373,8 +414,9 @@ export async function addChatRoomMembers(input: {
   const toAdd = [...new Set(input.memberIds)].filter((id) => !existing.has(id));
   if (toAdd.length === 0) return mapChannel(channel, input.actorId);
 
+  const actorCompanyId = await companyOfUser(input.actorId);
   const people = await prisma.user.findMany({
-    where: { id: { in: toAdd }, status: { not: "disabled" } },
+    where: { id: { in: toAdd }, status: { not: "disabled" }, companyId: actorCompanyId },
     select: { id: true },
   });
   if (people.length !== toAdd.length) {

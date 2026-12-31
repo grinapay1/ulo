@@ -13,6 +13,15 @@ export function canAssignTasks(user: SessionUser) {
   return hasPermission(user, "assign_tasks") || canManageAllTasks(user);
 }
 
+export function isLeader(user: SessionUser) {
+  return user.role === "admin" || user.role === "manager";
+}
+
+/** HR history (login events, days present) is leaders-only, enforced on the server. */
+export function canViewHr(user: SessionUser) {
+  return isLeader(user);
+}
+
 export function canManageAnnouncements(user: SessionUser) {
   return hasPermission(user, "manage_announcements");
 }

@@ -11,8 +11,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         toastOptions={{
           className: "font-sans",
           style: {
-            borderColor: "#d5e7db",
-            color: "#0a3d20",
+            borderColor: "#e2e7f0",
+            color: "#101828",
           },
         }}
       />

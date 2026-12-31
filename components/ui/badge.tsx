@@ -2,16 +2,16 @@ import { cn } from "@/lib/utils";
 
 export function Badge({
   children,
-  tone = "green",
+  tone = "gold",
 }: {
   children: React.ReactNode;
-  tone?: "green" | "amber" | "red" | "slate" | "blue";
+  tone?: "gold" | "amber" | "red" | "slate" | "blue";
 }) {
   return (
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-        tone === "green" && "bg-ulo-light/20 text-ulo-deep",
+        tone === "gold" && "bg-ulo-gold-light/20 text-ulo-navy-deep",
         tone === "amber" && "bg-amber-100 text-amber-800",
         tone === "red" && "bg-red-100 text-red-700",
         tone === "slate" && "bg-slate-100 text-slate-700",

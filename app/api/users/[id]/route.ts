@@ -16,7 +16,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!isApiUser(user)) return user;
   const { id } = await context.params;
   const found = await getUserById(id);
-  if (!found) return Response.json({ error: "User not found." }, { status: 404 });
+  // Company isolation: an account from another company is "not found" here.
+  if (!found || found.companyId !== user.companyId) {
+    return Response.json({ error: "User not found." }, { status: 404 });
+  }
   return Response.json({ user: publicUsers([found])[0] });
 }
 
@@ -48,8 +51,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return Response.json({ error: "Choose a valid status." }, { status: 400 });
   }
 
-  const [target, users] = await Promise.all([getUserById(id), listUsers()]);
-  if (!target) return Response.json({ error: "User not found." }, { status: 404 });
+  const [target, users] = await Promise.all([getUserById(id), listUsers(user.companyId)]);
+  if (!target || target.companyId !== user.companyId) {
+    return Response.json({ error: "User not found." }, { status: 404 });
+  }
 
   const nextEmail = body?.email?.trim().toLowerCase() ?? target.email;
   if (nextEmail !== target.email) {
@@ -102,8 +107,10 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   }
   const { id } = await context.params;
 
-  const [target, users] = await Promise.all([getUserById(id), listUsers()]);
-  if (!target) return Response.json({ error: "User not found." }, { status: 404 });
+  const [target, users] = await Promise.all([getUserById(id), listUsers(user.companyId)]);
+  if (!target || target.companyId !== user.companyId) {
+    return Response.json({ error: "User not found." }, { status: 404 });
+  }
 
   const policy = validateUserMutation({
     actorId: user.id,

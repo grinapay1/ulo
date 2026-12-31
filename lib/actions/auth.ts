@@ -11,7 +11,7 @@ import {
   requireSessionUser,
   setSessionCookie,
 } from "@/lib/session";
-import { getUserByEmail, getUserById, updateUserRecord } from "@/lib/store";
+import { getUserByEmail, getUserById, recordLogin, updateUserRecord } from "@/lib/store";
 
 export type AuthFormState = {
   error?: string;
@@ -65,6 +65,7 @@ export async function loginAction(
   }
 
   resetRateLimit(rateKey);
+  await recordLogin(user.id, user.companyId);
   const token = await createSessionToken(user.id, user.role, parsed.data.remember);
   await setSessionCookie(token, parsed.data.remember);
   redirect("/dashboard");

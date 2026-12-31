@@ -20,6 +20,8 @@ import { toPublicUser } from "@/lib/utils";
 
 const DATA_FILE = path.join(process.cwd(), "data", "ulo.json");
 const SEED_LOCK_KEY = 872314;
+export const DEFAULT_COMPANY_ID = "company-grina";
+export const DEFAULT_COMPANY = { id: DEFAULT_COMPANY_ID, name: "Grina", slug: "grina" } as const;
 
 type DbUser = {
   id: string;
@@ -33,6 +35,9 @@ type DbUser = {
   status: UserStatus;
   permissions: string[];
   passwordChangedAt: Date | null;
+  companyId: string | null;
+  lastSeenAt: Date | null;
+  lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -47,6 +52,7 @@ type DbTask = {
   creatorId: string;
   dueDate: string | null;
   tags: string[];
+  companyId: string | null;
   order: number;
   createdAt: Date;
   updatedAt: Date;
@@ -96,6 +102,9 @@ export function mapUser(user: DbUser): UserRecord {
     status: user.status,
     permissions: resolvePermissions(user.role, user.permissions),
     passwordChangedAt: user.passwordChangedAt?.toISOString() ?? null,
+    companyId: user.companyId ?? null,
+    lastSeenAt: user.lastSeenAt?.toISOString() ?? null,
+    lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };
@@ -112,6 +121,7 @@ export function mapTask(task: DbTask): TaskRecord {
     creatorId: task.creatorId,
     dueDate: task.dueDate,
     tags: task.tags,
+    companyId: task.companyId ?? null,
     order: task.order,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
@@ -151,6 +161,9 @@ async function seedPayload() {
       status: "active",
       permissions: defaultPermissions("admin"),
       passwordChangedAt: null,
+      companyId: DEFAULT_COMPANY_ID,
+      lastSeenAt: null,
+      lastLoginAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -166,6 +179,9 @@ async function seedPayload() {
       status: "active",
       permissions: defaultPermissions("manager"),
       passwordChangedAt: null,
+      companyId: DEFAULT_COMPANY_ID,
+      lastSeenAt: null,
+      lastLoginAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -181,6 +197,9 @@ async function seedPayload() {
       status: "active",
       permissions: defaultPermissions("staff"),
       passwordChangedAt: null,
+      companyId: DEFAULT_COMPANY_ID,
+      lastSeenAt: null,
+      lastLoginAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -196,6 +215,9 @@ async function seedPayload() {
       status: "active",
       permissions: defaultPermissions("staff"),
       passwordChangedAt: null,
+      companyId: DEFAULT_COMPANY_ID,
+      lastSeenAt: null,
+      lastLoginAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -211,6 +233,9 @@ async function seedPayload() {
       status: "invited",
       permissions: defaultPermissions("staff"),
       passwordChangedAt: null,
+      companyId: DEFAULT_COMPANY_ID,
+      lastSeenAt: null,
+      lastLoginAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -227,6 +252,7 @@ async function seedPayload() {
       creatorId: "user-manager",
       dueDate: daysFromNow(2),
       tags: ["operations", "weekly"],
+      companyId: DEFAULT_COMPANY_ID,
       order: 0,
       createdAt,
       updatedAt: createdAt,
@@ -241,6 +267,7 @@ async function seedPayload() {
       creatorId: "user-admin",
       dueDate: daysFromNow(5),
       tags: ["people"],
+      companyId: DEFAULT_COMPANY_ID,
       order: 1,
       createdAt,
       updatedAt: createdAt,
@@ -255,6 +282,7 @@ async function seedPayload() {
       creatorId: "user-admin",
       dueDate: daysFromNow(1),
       tags: ["finance", "field"],
+      companyId: DEFAULT_COMPANY_ID,
       order: 0,
       createdAt,
       updatedAt: createdAt,
@@ -269,6 +297,7 @@ async function seedPayload() {
       creatorId: "user-manager",
       dueDate: daysFromNow(7),
       tags: ["people"],
+      companyId: DEFAULT_COMPANY_ID,
       order: 1,
       createdAt,
       updatedAt: createdAt,
@@ -283,6 +312,7 @@ async function seedPayload() {
       creatorId: "user-manager",
       dueDate: daysFromNow(3),
       tags: ["operations"],
+      companyId: DEFAULT_COMPANY_ID,
       order: 0,
       createdAt,
       updatedAt: createdAt,
@@ -297,6 +327,7 @@ async function seedPayload() {
       creatorId: "user-admin",
       dueDate: daysFromNow(-2),
       tags: ["people"],
+      companyId: DEFAULT_COMPANY_ID,
       order: 0,
       createdAt,
       updatedAt: createdAt,
@@ -330,6 +361,9 @@ async function initialSeed() {
           ...user,
           permissions: resolvePermissions(user.role, user.permissions),
           passwordChangedAt: user.passwordChangedAt ?? null,
+          companyId: user.companyId ?? DEFAULT_COMPANY_ID,
+          lastSeenAt: user.lastSeenAt ?? null,
+          lastLoginAt: user.lastLoginAt ?? null,
         })),
         tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
         comments: Array.isArray(parsed.comments) ? parsed.comments : [],
@@ -348,6 +382,7 @@ export async function ensureSeeded() {
 
   seeding = (async () => {
     const prisma = getPrisma();
+    await ensureDefaultCompany(prisma);
     const count = await prisma.user.count();
     if (count > 0) return;
 
@@ -371,6 +406,7 @@ export async function ensureSeeded() {
               phone: user.phone ?? "",
               status: user.status,
               permissions: resolvePermissions(user.role, user.permissions),
+              companyId: user.companyId ?? DEFAULT_COMPANY_ID,
               passwordChangedAt: user.passwordChangedAt ? toDate(user.passwordChangedAt) : null,
               createdAt: toDate(user.createdAt),
               updatedAt: toDate(user.updatedAt),
@@ -389,6 +425,7 @@ export async function ensureSeeded() {
               creatorId: task.creatorId,
               dueDate: task.dueDate,
               tags: task.tags ?? [],
+              companyId: (task as TaskRecord).companyId ?? DEFAULT_COMPANY_ID,
               order: task.order,
               createdAt: toDate(task.createdAt),
               updatedAt: toDate(task.updatedAt),
@@ -430,16 +467,17 @@ export async function getUserByEmail(email: string): Promise<UserRecord | null> 
   return user ? mapUser(user) : null;
 }
 
-export async function listUsers(): Promise<UserRecord[]> {
+export async function listUsers(companyId?: string | null): Promise<UserRecord[]> {
   await ensureSeeded();
   const users = await getPrisma().user.findMany({
+    ...(companyId ? { where: { companyId } } : {}),
     orderBy: { name: "asc" },
   });
   return users.map(mapUser);
 }
 
-export async function listPublicUsers(): Promise<PublicUser[]> {
-  return publicUsers(await listUsers());
+export async function listPublicUsers(companyId?: string | null): Promise<PublicUser[]> {
+  return publicUsers(await listUsers(companyId));
 }
 
 export async function createUserRecord(input: {
@@ -452,6 +490,7 @@ export async function createUserRecord(input: {
   phone?: string;
   status?: UserStatus;
   permissions: Permission[];
+  companyId?: string | null;
 }): Promise<UserRecord> {
   await ensureSeeded();
   const stamp = new Date();
@@ -466,6 +505,7 @@ export async function createUserRecord(input: {
       department: input.department,
       phone: input.phone ?? "",
       status: input.status ?? "invited",
+      companyId: input.companyId ?? DEFAULT_COMPANY_ID,
       permissions: input.permissions,
       passwordChangedAt: null,
       createdAt: stamp,
@@ -485,9 +525,12 @@ export async function updateUserRecord(
     title: string;
     department: string;
     phone: string;
-    status: UserStatus;
+        status: UserStatus;
     permissions: Permission[];
     passwordChangedAt: Date | null;
+    companyId: string | null;
+    lastSeenAt: Date | null;
+    lastLoginAt: Date | null;
   }>,
 ): Promise<UserRecord | null> {
   await ensureSeeded();
@@ -512,9 +555,10 @@ export async function getTaskById(id: string): Promise<TaskRecord | null> {
   return task ? mapTask(task) : null;
 }
 
-export async function listTasks(): Promise<TaskRecord[]> {
+export async function listTasks(companyId?: string | null): Promise<TaskRecord[]> {
   await ensureSeeded();
   const tasks = await getPrisma().task.findMany({
+    ...(companyId ? { where: { companyId } } : {}),
     orderBy: [{ status: "asc" }, { order: "asc" }, { createdAt: "asc" }],
   });
   return tasks.map(mapTask);
@@ -527,13 +571,14 @@ export async function createTaskRecord(input: {
   priority: TaskPriority;
   assigneeId: string | null;
   creatorId: string;
+  companyId?: string | null;
   dueDate: string | null;
   tags: string[];
 }): Promise<TaskRecord> {
   await ensureSeeded();
   const prisma = getPrisma();
   const stamp = new Date();
-  const columnCount = await prisma.task.count({ where: { status: input.status } });
+  const columnCount = await prisma.task.count({ where: { status: input.status, companyId: input.companyId ?? DEFAULT_COMPANY_ID } });
   const created = await prisma.task.create({
     data: {
       id: createId("task"),
@@ -543,6 +588,7 @@ export async function createTaskRecord(input: {
       priority: input.priority,
       assigneeId: input.assigneeId,
       creatorId: input.creatorId,
+      companyId: input.companyId ?? DEFAULT_COMPANY_ID,
       dueDate: input.dueDate,
       tags: input.tags,
       order: columnCount,
@@ -635,9 +681,10 @@ export async function moveTaskInColumn(
   });
 }
 
-export async function listComments(): Promise<TaskComment[]> {
+export async function listComments(companyId?: string | null): Promise<TaskComment[]> {
   await ensureSeeded();
   const comments = await getPrisma().taskComment.findMany({
+    ...(companyId ? { where: { task: { companyId } } } : {}),
     orderBy: { createdAt: "asc" },
   });
   return comments.map(mapComment);
@@ -668,4 +715,48 @@ export async function createCommentRecord(input: {
     },
   });
   return mapComment(created);
+}
+
+// --- Company / presence / login history helpers ---
+
+type PrismaLike = ReturnType<typeof getPrisma>;
+
+export async function ensureDefaultCompany(prisma: PrismaLike) {
+  const stamp = new Date();
+  await prisma.company.upsert({
+    where: { id: DEFAULT_COMPANY_ID },
+    create: { id: DEFAULT_COMPANY.id, name: DEFAULT_COMPANY.name, slug: DEFAULT_COMPANY.slug, createdAt: stamp, updatedAt: stamp },
+    update: {},
+  });
+  // Backfill rows created before company scoping existed.
+  await prisma.user.updateMany({ where: { companyId: null }, data: { companyId: DEFAULT_COMPANY_ID } });
+  await prisma.task.updateMany({ where: { companyId: null }, data: { companyId: DEFAULT_COMPANY_ID } });
+  await prisma.announcement.updateMany({ where: { companyId: null }, data: { companyId: DEFAULT_COMPANY_ID } });
+  await prisma.chatChannel.updateMany({ where: { companyId: null }, data: { companyId: DEFAULT_COMPANY_ID } });
+}
+
+export async function recordLogin(userId: string, companyId: string | null) {
+  await ensureSeeded();
+  const stamp = new Date();
+  const prisma = getPrisma();
+  await prisma.$transaction([
+    prisma.loginEvent.create({ data: { id: createId("login"), userId, companyId: companyId ?? DEFAULT_COMPANY_ID, createdAt: stamp } }),
+    prisma.user.update({ where: { id: userId }, data: { lastLoginAt: stamp, lastSeenAt: stamp } }),
+  ]);
+}
+
+/** Update lastSeenAt at most once a minute; called on authenticated activity. */
+export async function touchPresence(userId: string, lastSeenAt: string | null) {
+  const stale = !lastSeenAt || Date.now() - new Date(lastSeenAt).getTime() > 60_000;
+  if (!stale) return;
+  try {
+    await getPrisma().user.update({ where: { id: userId }, data: { lastSeenAt: new Date() } });
+  } catch {
+    // Presence is best-effort; never break a page for it.
+  }
+}
+
+export function isOnline(lastSeenAt: string | null | undefined): boolean {
+  if (!lastSeenAt) return false;
+  return Date.now() - new Date(lastSeenAt).getTime() < 5 * 60_000;
 }
