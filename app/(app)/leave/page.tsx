@@ -1,20 +1,6 @@
-import { Suspense } from "react";
-import { LeaveBoard } from "@/components/leave/leave-board";
-import { PageSkeleton } from "@/components/page-skeleton";
-import { getLeaveBundle, requirePageUser } from "@/lib/queries";
+import { redirect } from "next/navigation";
 
-async function LeaveContent() {
-  const user = await requirePageUser();
-  const { myRequests, approvals, people } = await getLeaveBundle();
-  return (
-    <LeaveBoard user={user} myRequests={myRequests} approvals={approvals} people={people} />
-  );
-}
-
+/** Leave now lives inside HR — keep old links and bookmarks working. */
 export default function LeavePage() {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <LeaveContent />
-    </Suspense>
-  );
+  redirect("/hr#leave");
 }

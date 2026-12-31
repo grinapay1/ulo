@@ -98,7 +98,7 @@ export const getAnnouncementsBundle = cache(async (): Promise<{
 });
 
 /**
- * Leave page data. Everyone gets their own requests; leaders (HR and
+ * Leave data (Leave lives inside the HR page). Everyone gets their own requests; leaders (HR and
  * management) also get the company approvals queue — with their OWN
  * requests left out, because nobody can decide their own leave.
  */

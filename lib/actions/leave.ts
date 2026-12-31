@@ -37,7 +37,7 @@ const decideSchema = z.object({
 });
 
 function revalidateLeave() {
-  revalidatePath("/leave");
+  revalidatePath("/hr");
   revalidatePath("/hr");
   revalidatePath("/dashboard");
 }

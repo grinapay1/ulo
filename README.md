@@ -77,29 +77,31 @@ People screen says plainly that the invite was **not** sent.
 - The dashboard **Who's in** panel shows who has checked in today, where
   they are working from, a green **online** dot (seen in the last 5 minutes)
   and last-seen times. All staff can see this panel.
-- Leaders (admin/manager) also get an **HR page** (`/hr`): today's
-  check-ins, who is online now, days present this week, and recent logins
-  (every successful sign-in is recorded). Access is enforced on the server —
-  staff are redirected away, not just missing a link.
+- Everyone gets an **HR page** (`/hr`) in the main nav. Leaders
+  (admin/manager) see the full page: today's check-ins, who is online now,
+  days present this week, recent logins (every successful sign-in is
+  recorded) and the Leave section below. Staff opening HR see **only the
+  Leave section** — no attendance, presence or login data is loaded for
+  them at all; the split is enforced on the server, not by hiding panels.
 
 ### Leave — requests and approvals
 
-- Every staff member gets a **Leave** page in the main nav. The request
-  form asks for the type of leave (annual, sick, personal, unpaid, other),
-  a **From** date and a **To** date, and shows the range with its day
-  count as you pick — e.g. "Mon 4 Jan 2027 → Fri 8 Jan 2027 · 5 days"
-  (calendar days, inclusive). The To date must be the same day as the
-  From date or after it.
+- Leave lives **inside the HR section** — there is no separate Leave item
+  in the main nav (the old `/leave` address redirects to `/hr#leave`).
+  The request form asks for the type of leave (annual, sick, personal,
+  unpaid, other), a **From** date and a **To** date, and shows the range
+  with its day count as you pick — e.g. "Mon 4 Jan 2027 → Fri 8 Jan 2027 ·
+  5 days" (calendar days, inclusive). The To date must be the same day as
+  the From date or after it.
 - **HR and management are in charge of approvals.** Admins and managers
-  see an **Approvals** queue at the top of the Leave page with every
-  pending request in their company, and approve or decline with an
+  see an **Approvals** queue in the Leave section of the HR page with
+  every pending request in their company, and approve or decline with an
   optional note. A requester can cancel their own request while it is
   still pending.
 - **Nobody can decide their own request.** Your own requests never
   appear in your Approvals queue, and the server action refuses the
   decision too — another manager or HR has to decide it.
-- The leaders' **HR page** carries a Leave panel: how many requests are
-  waiting (with a link to the Leave page), who is on leave today, and
+- The leaders' Leave section also shows who is on leave today and
   upcoming approved leave. The dashboard and HR **Who's in** lists also
   mark anyone with approved leave covering today as **On leave**.
 - Notifications are the usual free Web Push: a new request pings the

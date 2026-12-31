@@ -91,7 +91,7 @@ export async function notifyLeaveRequestPush(request: LeaveRequestRecord): Promi
     firePush(recipients, {
       title: "New leave request",
       body: `${requester?.name ?? "A staff member"} — ${formatLeaveRangeWithDays(request.startDate, request.endDate)}`,
-      url: "/leave",
+      url: "/hr#leave",
       tag: `leave-${request.id}`,
     });
   } catch {
@@ -108,7 +108,7 @@ export function notifyLeaveDecisionPush(request: LeaveRequestRecord): void {
       `${formatLeaveRangeWithDays(request.startDate, request.endDate)}${request.decisionNote ? ` — ${request.decisionNote}` : ""}`,
       140,
     ),
-    url: "/leave",
+    url: "/hr#leave",
     tag: `leave-${request.id}`,
   });
 }

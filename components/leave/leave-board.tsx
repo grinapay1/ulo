@@ -47,12 +47,20 @@ export function LeaveBoard({
   myRequests: initialMine,
   approvals: initialApprovals,
   people,
+  onLeaveToday = null,
+  upcomingLeave = null,
+  embedded = false,
 }: {
   user: SessionUser;
   myRequests: LeaveRequestRecord[];
   /** null for staff — leaders (HR/management) get the approvals queue, minus their own requests. */
   approvals: LeaveRequestRecord[] | null;
   people: PublicUser[];
+  /** Leaders only — approved leave covering today / starting later. null hides the summary. */
+  onLeaveToday?: LeaveRequestRecord[] | null;
+  upcomingLeave?: LeaveRequestRecord[] | null;
+  /** Embedded inside the HR page: no standalone page chrome (the HR page heads the section). */
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [mine, setMine] = useState(initialMine);
@@ -158,14 +166,16 @@ export function LeaveBoard({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ulo-ink/45">Time off</p>
-        <h1 className="mt-1 font-heading text-3xl font-semibold text-ulo-ink">Leave</h1>
-        <p className="mt-2 text-sm text-ulo-ink/65">
-          Ask for time off with clear dates. HR and management approve requests here.
-        </p>
-      </div>
+    <div className={embedded ? "space-y-6" : "mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8"}>
+      {embedded ? null : (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ulo-ink/45">Time off</p>
+          <h1 className="mt-1 font-heading text-3xl font-semibold text-ulo-ink">Leave</h1>
+          <p className="mt-2 text-sm text-ulo-ink/65">
+            Ask for time off with clear dates. HR and management approve requests here.
+          </p>
+        </div>
+      )}
 
       {approvals !== null ? (
         <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
@@ -248,6 +258,52 @@ export function LeaveBoard({
               })}
             </ul>
           )}
+        </section>
+      ) : null}
+
+      {onLeaveToday !== null || upcomingLeave !== null ? (
+        <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+          <h2 className="font-heading text-lg font-semibold">Who is on leave</h2>
+          <div className="mt-3 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ulo-ink/45">
+              On leave today
+            </p>
+            {(onLeaveToday ?? []).length === 0 ? (
+              <p className="text-sm text-ulo-ink/60">Nobody is on approved leave today.</p>
+            ) : (
+              (onLeaveToday ?? []).map((request) => (
+                <div key={request.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate">
+                    {peopleById.get(request.userId)?.name ?? "Former staff"} ·{" "}
+                    {LEAVE_TYPE_LABELS[request.type]}
+                  </span>
+                  <span className="shrink-0 text-ulo-ink/60">
+                    {formatLeaveRangeWithDays(request.startDate, request.endDate)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="mt-4 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ulo-ink/45">
+              Upcoming approved leave
+            </p>
+            {(upcomingLeave ?? []).length === 0 ? (
+              <p className="text-sm text-ulo-ink/60">No approved leave coming up.</p>
+            ) : (
+              (upcomingLeave ?? []).map((request) => (
+                <div key={request.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate">
+                    {peopleById.get(request.userId)?.name ?? "Former staff"} ·{" "}
+                    {LEAVE_TYPE_LABELS[request.type]}
+                  </span>
+                  <span className="shrink-0 text-ulo-ink/60">
+                    {formatLeaveRangeWithDays(request.startDate, request.endDate)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
         </section>
       ) : null}
 

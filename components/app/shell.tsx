@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import {
   Bell,
   CalendarDays,
-  CalendarOff,
   CheckSquare,
   ClipboardList,
   GraduationCap,
@@ -36,14 +35,14 @@ const nav: NavItem[] = [
   { href: "/chat", label: "Chat", icon: MessageCircle, badgeKey: "chat" as const },
   { href: "/announcements", label: "Announcements", icon: Bell, badgeKey: "announcements" as const },
   { href: "/people", label: "Staffs", icon: Users },
+  // HR is for everyone: staff see only the Leave section inside it, while
+  // leaders also see attendance, presence and login history. The /hr page
+  // enforces that split on the server.
+  { href: "/hr", label: "HR", icon: ClipboardList },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/leave", label: "Leave", icon: CalendarOff },
   { href: "/learning", label: "Learning", icon: GraduationCap },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
-
-// Leaders only — the /hr page itself also checks this on the server.
-const leaderNav: NavItem[] = [{ href: "/hr", label: "HR — Who's in", icon: ClipboardList }];
 
 const soon: { href: string; label: string; icon: LucideIcon }[] = [
   // { href: "/documents", label: "Documents", icon: FileText },
@@ -84,7 +83,7 @@ function ShellChrome({ user, children }: { user: SessionUser; children: React.Re
   const links = (
     <>
       <div className="space-y-1">
-        {(user.role === "admin" || user.role === "manager" ? [...nav.slice(0, 5), ...leaderNav, ...nav.slice(5)] : nav).map((item) => {
+        {nav.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
           const badge = badgeFor(item.badgeKey);
