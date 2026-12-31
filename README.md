@@ -42,6 +42,21 @@ privately with whoever needs to test, and change them before real use.
 
 Staff data is stored in PostgreSQL with targeted Prisma queries. An empty database is seeded on first read, and an existing `data/ulo.json` file is imported when the database has no staff yet.
 
+## Staff invites by email
+
+When an admin adds a person in **People**, Ulo emails them an invite at
+their work email: a one-time **set-password link** (`/set-password?token=…`,
+only the token's SHA-256 hash is stored, 7-day expiry, single use). Setting
+a password activates the account; the person then signs in normally. An
+admin-set temporary password still works as a fallback, and invited people
+can be re-invited from their Edit card ("Resend invite email").
+
+Email is sent with **Resend**, server-side only: set `RESEND_API_KEY` (and
+optionally `EMAIL_FROM`) in the server env. The sender address must be on a
+domain verified in the Resend account — production sends as
+`Ulo by Grina <operations@grinapay.com>`. If email is not configured, the
+People screen says plainly that the invite was **not** sent.
+
 ## What is in the house
 
 - Staff sign-in, sessions, profile, and password changes

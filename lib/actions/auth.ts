@@ -11,7 +11,14 @@ import {
   requireSessionUser,
   setSessionCookie,
 } from "@/lib/session";
-import { getUserByEmail, getUserById, recordLogin, updateUserRecord } from "@/lib/store";
+import { hashInviteToken, inviteStillValid } from "@/lib/invite";
+import {
+  getUserByEmail,
+  getUserById,
+  getUserByInviteTokenHash,
+  recordLogin,
+  updateUserRecord,
+} from "@/lib/store";
 
 export type AuthFormState = {
   error?: string;
@@ -89,6 +96,51 @@ export async function requestPasswordResetAction(
     success:
       "If that email belongs to a Grina staff account, an admin can reset the password from People. Ask your manager or an admin to help you back in.",
   };
+}
+
+const setPasswordSchema = z
+  .object({
+    token: z.string().min(10, "This invite link is not complete."),
+    newPassword: z.string().min(8, "Use at least 8 characters."),
+    confirmPassword: z.string().min(8, "Confirm your new password."),
+  })
+  .refine((value) => value.newPassword === value.confirmPassword, {
+    message: "The passwords do not match.",
+  });
+
+export async function setPasswordAction(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const parsed = setPasswordSchema.safeParse({
+    token: String(formData.get("token") ?? ""),
+    newPassword: String(formData.get("newPassword") ?? ""),
+    confirmPassword: String(formData.get("confirmPassword") ?? ""),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the password fields." };
+  }
+
+  const user = await getUserByInviteTokenHash(hashInviteToken(parsed.data.token));
+  if (!user || !inviteStillValid(user)) {
+    return {
+      error:
+        "This invite link has expired or was already used. Ask your admin to send you a new invite from People.",
+    };
+  }
+
+  const passwordHash = await hashPassword(parsed.data.newPassword);
+  const now = new Date();
+  await updateUserRecord(user.id, {
+    passwordHash,
+    passwordChangedAt: now,
+    status: "active",
+    inviteTokenUsedAt: now,
+    inviteTokenHash: null,
+    inviteTokenExpiresAt: null,
+  });
+
+  return { success: "Your password is set. You can now sign in to Ulo." };
 }
 
 const passwordSchema = z

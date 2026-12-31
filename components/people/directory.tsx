@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
-import { createUserAction, resetUserPasswordAction, setUserStatusAction, updateUserAction } from "@/lib/actions/users";
+import { createUserAction, resendInviteAction, resetUserPasswordAction, setUserStatusAction, updateUserAction } from "@/lib/actions/users";
 import { canManageUsers, roleLabel } from "@/lib/authz";
 import { PERMISSIONS, defaultPermissions, permissionLabel, type Permission } from "@/lib/permissions";
 import { DEPARTMENTS, type PublicUser, type Role, type SessionUser, type UserStatus } from "@/lib/types";
@@ -76,6 +76,17 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
     }
     toast.success(result.message);
     setEditing(null);
+    router.refresh();
+  }
+
+  async function resendInvite() {
+    if (!editing) return;
+    const result = await resendInviteAction(editing.id);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success(result.message);
     router.refresh();
   }
 
@@ -176,13 +187,17 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
       </div>
       {!editing ? (
         <div>
-          <Label htmlFor="person-password">Temporary password</Label>
+          <Label htmlFor="person-password">Temporary password (optional)</Label>
           <Input
             id="person-password"
             type="password"
             value={form.password}
             onChange={(event) => setForm({ ...form, password: event.target.value })}
           />
+          <p className="mt-1.5 text-xs text-ulo-ink/55">
+            We email the new person a link to set their own password. A temporary
+            password is only a fallback if the email does not reach them.
+          </p>
         </div>
       ) : (
         <div>
@@ -332,6 +347,16 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
 
       <Modal open={Boolean(editing)} title="Edit staff" onClose={() => setEditing(null)}>
         {fields}
+        {editing?.status === "invited" ? (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-ulo-line p-3">
+            <p className="text-sm text-ulo-ink/70">
+              This person has not set their password yet.
+            </p>
+            <Button type="button" variant="secondary" onClick={resendInvite}>
+              Resend invite email
+            </Button>
+          </div>
+        ) : null}
         <div className="mt-4">
           <Label htmlFor="reset-password">Reset password</Label>
           <div className="flex gap-2">

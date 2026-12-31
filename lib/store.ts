@@ -38,6 +38,9 @@ type DbUser = {
   companyId: string | null;
   lastSeenAt: Date | null;
   lastLoginAt: Date | null;
+  inviteTokenHash: string | null;
+  inviteTokenExpiresAt: Date | null;
+  inviteTokenUsedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -105,6 +108,9 @@ export function mapUser(user: DbUser): UserRecord {
     companyId: user.companyId ?? null,
     lastSeenAt: user.lastSeenAt?.toISOString() ?? null,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+    inviteTokenHash: user.inviteTokenHash ?? null,
+    inviteTokenExpiresAt: user.inviteTokenExpiresAt?.toISOString() ?? null,
+    inviteTokenUsedAt: user.inviteTokenUsedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };
@@ -164,6 +170,9 @@ async function seedPayload() {
       companyId: DEFAULT_COMPANY_ID,
       lastSeenAt: null,
       lastLoginAt: null,
+      inviteTokenHash: null,
+      inviteTokenExpiresAt: null,
+      inviteTokenUsedAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -182,6 +191,9 @@ async function seedPayload() {
       companyId: DEFAULT_COMPANY_ID,
       lastSeenAt: null,
       lastLoginAt: null,
+      inviteTokenHash: null,
+      inviteTokenExpiresAt: null,
+      inviteTokenUsedAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -200,6 +212,9 @@ async function seedPayload() {
       companyId: DEFAULT_COMPANY_ID,
       lastSeenAt: null,
       lastLoginAt: null,
+      inviteTokenHash: null,
+      inviteTokenExpiresAt: null,
+      inviteTokenUsedAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -218,6 +233,9 @@ async function seedPayload() {
       companyId: DEFAULT_COMPANY_ID,
       lastSeenAt: null,
       lastLoginAt: null,
+      inviteTokenHash: null,
+      inviteTokenExpiresAt: null,
+      inviteTokenUsedAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -236,6 +254,9 @@ async function seedPayload() {
       companyId: DEFAULT_COMPANY_ID,
       lastSeenAt: null,
       lastLoginAt: null,
+      inviteTokenHash: null,
+      inviteTokenExpiresAt: null,
+      inviteTokenUsedAt: null,
       createdAt,
       updatedAt: createdAt,
     },
@@ -364,6 +385,9 @@ async function initialSeed() {
           companyId: user.companyId ?? DEFAULT_COMPANY_ID,
           lastSeenAt: user.lastSeenAt ?? null,
           lastLoginAt: user.lastLoginAt ?? null,
+          inviteTokenHash: user.inviteTokenHash ?? null,
+          inviteTokenExpiresAt: user.inviteTokenExpiresAt ?? null,
+          inviteTokenUsedAt: user.inviteTokenUsedAt ?? null,
         })),
         tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
         comments: Array.isArray(parsed.comments) ? parsed.comments : [],
@@ -467,6 +491,18 @@ export async function getUserByEmail(email: string): Promise<UserRecord | null> 
   return user ? mapUser(user) : null;
 }
 
+export async function getCompanyName(companyId: string | null): Promise<string> {
+  if (!companyId) return DEFAULT_COMPANY.name;
+  const company = await getPrisma().company.findUnique({ where: { id: companyId } });
+  return company?.name ?? DEFAULT_COMPANY.name;
+}
+
+export async function getUserByInviteTokenHash(hash: string): Promise<UserRecord | null> {
+  await ensureSeeded();
+  const user = await getPrisma().user.findFirst({ where: { inviteTokenHash: hash } });
+  return user ? mapUser(user) : null;
+}
+
 export async function listUsers(companyId?: string | null): Promise<UserRecord[]> {
   await ensureSeeded();
   const users = await getPrisma().user.findMany({
@@ -491,6 +527,8 @@ export async function createUserRecord(input: {
   status?: UserStatus;
   permissions: Permission[];
   companyId?: string | null;
+  inviteTokenHash?: string | null;
+  inviteTokenExpiresAt?: Date | null;
 }): Promise<UserRecord> {
   await ensureSeeded();
   const stamp = new Date();
@@ -507,6 +545,9 @@ export async function createUserRecord(input: {
       status: input.status ?? "invited",
       companyId: input.companyId ?? DEFAULT_COMPANY_ID,
       permissions: input.permissions,
+      inviteTokenHash: input.inviteTokenHash ?? null,
+      inviteTokenExpiresAt: input.inviteTokenExpiresAt ?? null,
+      inviteTokenUsedAt: null,
       passwordChangedAt: null,
       createdAt: stamp,
       updatedAt: stamp,
@@ -531,6 +572,9 @@ export async function updateUserRecord(
     companyId: string | null;
     lastSeenAt: Date | null;
     lastLoginAt: Date | null;
+    inviteTokenHash: string | null;
+    inviteTokenExpiresAt: Date | null;
+    inviteTokenUsedAt: Date | null;
   }>,
 ): Promise<UserRecord | null> {
   await ensureSeeded();

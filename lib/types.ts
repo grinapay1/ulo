@@ -18,6 +18,9 @@ export type UserRecord = {
   status: UserStatus;
   permissions: Permission[];
   passwordChangedAt: string | null;
+  inviteTokenHash: string | null;
+  inviteTokenExpiresAt: string | null;
+  inviteTokenUsedAt: string | null;
   companyId: string | null;
   lastSeenAt: string | null;
   lastLoginAt: string | null;
@@ -65,7 +68,7 @@ export type TaskAttachmentRecord = {
   createdAt: string;
 };
 
-export type PublicUser = Omit<UserRecord, "passwordHash">;
+export type PublicUser = Omit<UserRecord, "passwordHash" | "inviteTokenHash">;
 
 export const TASK_STATUSES = ["todo", "in_progress", "review", "done"] as const;
 export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;

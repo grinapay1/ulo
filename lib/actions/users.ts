@@ -10,9 +10,12 @@ import {
   PERMISSION_IDS,
   type Permission,
 } from "@/lib/permissions";
+import { sendInviteEmail } from "@/lib/email";
+import { createInviteToken, inviteExpiry, setPasswordLink } from "@/lib/invite";
 import { requireSessionUser } from "@/lib/session";
 import {
   createUserRecord,
+  getCompanyName,
   getUserByEmail,
   getUserById,
   listUsers,
@@ -65,8 +68,8 @@ export async function createUserAction(input: {
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
   }
-  if (!input.password || input.password.length < 8) {
-    return { ok: false, error: "Set a temporary password of at least 8 characters." };
+  if (input.password && input.password.length < 8) {
+    return { ok: false, error: "A temporary password needs at least 8 characters." };
   }
 
   const email = parsed.data.email.toLowerCase();
@@ -74,12 +77,20 @@ export async function createUserAction(input: {
     return { ok: false, error: "A staff account already uses that email." };
   }
 
-  const passwordHash = await hashPassword(input.password);
+  // The invite email is the primary path in: the new person sets their own
+  // password from the link. An admin-set temporary password still works as a
+  // fallback; with neither, the account starts with a random password that
+  // nobody knows, so the invite link is the only way in.
+  const fallbackPassword =
+    input.password ||
+    `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}Aa1!`;
+  const passwordHash = await hashPassword(fallbackPassword);
   const permissions = parsed.data.permissions
     ? normalizePermissions(parsed.data.permissions)
     : defaultPermissions(parsed.data.role);
 
-  await createUserRecord({
+  const invite = createInviteToken();
+  const created = await createUserRecord({
     name: parsed.data.name,
     email,
     passwordHash,
@@ -90,10 +101,68 @@ export async function createUserAction(input: {
     status: "invited",
     permissions,
     companyId: session.companyId,
+    inviteTokenHash: invite.hash,
+    inviteTokenExpiresAt: inviteExpiry(),
+  });
+
+  const companyName = await getCompanyName(session.companyId);
+  const send = await sendInviteEmail({
+    to: created.email,
+    name: created.name,
+    companyName,
+    setPasswordUrl: setPasswordLink(invite.token),
   });
 
   revalidatePeople();
-  return { ok: true, message: "Staff account created." };
+  if (send.sent) {
+    return {
+      ok: true,
+      message: `Staff account created — invite email sent to ${created.email}.`,
+    };
+  }
+  return {
+    ok: true,
+    message: input.password
+      ? `Staff account created, but the invite email was NOT sent (${send.error}). The temporary password you set still works.`
+      : `Staff account created, but the invite email was NOT sent (${send.error}). Use "Resend invite" once email is working — there is no other way in yet.`,
+  };
+}
+
+export async function resendInviteAction(id: string): Promise<ActionResult> {
+  const session = await requireSessionUser();
+  if (!canManageUsers(session)) {
+    return { ok: false, error: "Only staff with permission can send invites." };
+  }
+
+  const target = await getUserById(id);
+  if (!target || target.companyId !== session.companyId) {
+    return { ok: false, error: "That staff account was not found." };
+  }
+  if (target.status === "disabled") {
+    return { ok: false, error: "That account is disabled. Enable it before sending an invite." };
+  }
+
+  const invite = createInviteToken();
+  await updateUserRecord(id, {
+    inviteTokenHash: invite.hash,
+    inviteTokenExpiresAt: inviteExpiry(),
+    inviteTokenUsedAt: null,
+    status: "invited",
+  });
+
+  const companyName = await getCompanyName(session.companyId);
+  const send = await sendInviteEmail({
+    to: target.email,
+    name: target.name,
+    companyName,
+    setPasswordUrl: setPasswordLink(invite.token),
+  });
+
+  revalidatePeople();
+  if (!send.sent) {
+    return { ok: false, error: `Invite email was NOT sent: ${send.error}` };
+  }
+  return { ok: true, message: `Invite email sent to ${target.email}.` };
 }
 
 export async function updateUserAction(input: {

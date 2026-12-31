@@ -76,6 +76,9 @@ model User {
   status            UserStatus
   permissions       String[]
   passwordChangedAt DateTime?
+  inviteTokenHash      String?
+  inviteTokenExpiresAt DateTime?
+  inviteTokenUsedAt    DateTime?
   companyId         String?
   lastSeenAt        DateTime?
   lastLoginAt       DateTime?
@@ -98,6 +101,7 @@ model User {
   @@index([status])
   @@index([companyId])
   @@index([lastSeenAt])
+  @@index([inviteTokenHash])
 }
 
 model Announcement {

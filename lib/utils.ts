@@ -14,8 +14,11 @@ export function initials(name: string) {
     .join("");
 }
 
-export function toPublicUser<T extends { passwordHash?: string }>(user: T) {
-  const { passwordHash: _passwordHash, ...rest } = user;
+export function toPublicUser<
+  T extends { passwordHash?: string; inviteTokenHash?: string | null },
+>(user: T) {
+  const { passwordHash: _passwordHash, inviteTokenHash: _inviteTokenHash, ...rest } = user;
   void _passwordHash;
+  void _inviteTokenHash;
   return rest;
 }
