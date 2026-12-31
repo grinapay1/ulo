@@ -108,6 +108,26 @@ People screen says plainly that the invite was **not** sent.
   company's active admins/managers (never the requester), and the
   decision pings the requester.
 
+### Calendar — events and recurring meetings
+
+- The **Calendar** page shows company events on a month grid plus an
+  **Upcoming** list (next 60 days). Task due dates still appear in the
+  day detail, marked as tasks.
+- **Only HR and management (admin/manager roles) create, edit or delete
+  events** — enforced in the server actions, not just by hiding the
+  button. Everyone in the company can view the calendar.
+- An event has a title, date, start/end time (or all-day), an optional
+  location or meeting link, and notes. **Repeat: Weekly** adds weekday
+  picks (e.g. Mon + Fri for staff meetings) and an optional "repeat
+  until" date; no end date means the series keeps going.
+- Editing or deleting a weekly event edits/deletes the **whole series**
+  (v1 has no per-occurrence exceptions) — the form says so when you edit
+  a series.
+- Times are stored as the exact wall-clock the creator picked (no
+  timezone conversion), so an event reads the same for every viewer.
+  Creating an event sends the usual free Web Push to the company's
+  active users except the creator.
+
 ### File attachments on tasks
 
 Open a task to attach a file (PDF, common images, text/CSV, Office

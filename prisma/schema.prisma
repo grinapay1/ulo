@@ -59,6 +59,11 @@ enum LeaveStatus {
   cancelled
 }
 
+enum CalendarRecurrence {
+  none
+  weekly
+}
+
 /// A company / workspace. Every user, task, announcement, chat channel and
 /// check-in belongs to one company, so firms can use Ulo without seeing
 /// each other's data. The seeded Grina team is the first company.
@@ -78,6 +83,7 @@ model Company {
   pushSubscriptions PushSubscription[]
   callSessions  CallSession[]
   leaveRequests LeaveRequest[]
+  calendarEvents CalendarEvent[]
 
   @@index([slug])
 }
@@ -119,6 +125,7 @@ model User {
   startedCallSessions CallSession[]   @relation("CallSessionStarter")
   leaveRequests   LeaveRequest[]        @relation("LeaveRequester")
   decidedLeaveRequests LeaveRequest[]   @relation("LeaveDecider")
+  createdCalendarEvents CalendarEvent[] @relation("CalendarEventCreator")
 
   @@index([department])
   @@index([status])
@@ -379,6 +386,38 @@ model LeaveRequest {
   @@index([companyId, status])
   @@index([userId])
   @@index([companyId, startDate])
+}
+
+/// One calendar event. A one-off event happens once, on startsAt; a weekly
+/// event repeats on every date (from startsAt's date, up to repeatUntil
+/// inclusive when set) whose weekday is in `weekdays`, at the same time of
+/// day. Times are stored as the wall-clock the creator picked (the form's
+/// local date + time, kept verbatim — see lib/calendar-utils.ts) so an event
+/// never shifts by a day or an hour for another viewer. Only HR and
+/// management (admin/manager) create, edit or delete events — enforced in
+/// the server actions; everyone in the company can view. Editing a weekly
+/// event edits the whole series (v1 has no per-occurrence exceptions).
+model CalendarEvent {
+  id          String             @id
+  companyId   String?
+  createdById String
+  title       String
+  notes       String             @default("")
+  location    String             @default("")
+  startsAt    DateTime
+  endsAt      DateTime
+  allDay      Boolean            @default(false)
+  recurrence  CalendarRecurrence @default(none)
+  weekdays    Int[]
+  repeatUntil DateTime?          @db.Date
+  createdAt   DateTime
+  updatedAt   DateTime
+
+  createdBy User     @relation("CalendarEventCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, startsAt])
+  @@index([createdById])
 }
 
 /// One row per successful sign-in, for the leaders-only HR history.

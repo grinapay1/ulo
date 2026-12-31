@@ -1,10 +1,12 @@
 import "server-only";
 
+import { firstOccurrenceOnOrAfter, formatOccurrenceWhen, todayKey } from "@/lib/calendar-utils";
 import { formatLeaveRangeWithDays } from "@/lib/leave-utils";
 import { firePush } from "@/lib/push";
 import { getUserById, listUsers } from "@/lib/store";
 import type {
   AnnouncementRecord,
+  CalendarEventRecord,
   ChatChannelRecord,
   ChatMessageRecord,
   LeaveRequestRecord,
@@ -111,6 +113,26 @@ export function notifyLeaveDecisionPush(request: LeaveRequestRecord): void {
     url: "/hr#leave",
     tag: `leave-${request.id}`,
   });
+}
+
+/** New calendar event → everyone active in the company except the creator. */
+export async function notifyCalendarEventPush(event: CalendarEventRecord): Promise<void> {
+  try {
+    const recipients = await activeCompanyUserIds(event.companyId);
+    const first = firstOccurrenceOnOrAfter(event, todayKey());
+    const when = first ? formatOccurrenceWhen(first) : "";
+    firePush(
+      recipients.filter((userId) => userId !== event.createdById),
+      {
+        title: "New event",
+        body: preview(`${event.title}${when ? ` — ${when}` : ""}`, 140),
+        url: "/calendar",
+        tag: `event-${event.id}`,
+      },
+    );
+  } catch {
+    // Best effort only.
+  }
 }
 
 export async function notifyAnnouncementPush(

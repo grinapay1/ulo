@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { listAnnouncements } from "@/lib/announcement-store";
+import { listCalendarEvents } from "@/lib/calendar-store";
 import { listAttachmentsForTasks } from "@/lib/attachments";
 import { isLeader } from "@/lib/authz";
 import { listChatChannelsForUser, listChatMessages } from "@/lib/chat-store";
@@ -12,6 +13,7 @@ import { getSessionUser } from "@/lib/session";
 import { listComments, listPublicUsers, listTasks } from "@/lib/store";
 import type {
   AnnouncementRecord,
+  CalendarEventRecord,
   ChatChannelRecord,
   ChatMessageRecord,
   CheckInRecord,
@@ -62,6 +64,20 @@ export const getTasksBundle = cache(async (): Promise<{
     people,
     attachments,
   };
+});
+
+/** Calendar: every event in the viewer's company (viewable by all roles) + people for creator names. */
+export const getCalendarBundle = cache(async (): Promise<{
+  events: CalendarEventRecord[];
+  people: PublicUser[];
+}> => {
+  const user = await getSessionUser();
+  const companyId = user?.companyId;
+  const [events, people] = await Promise.all([
+    listCalendarEvents(companyId ?? null),
+    listPublicUsers(companyId),
+  ]);
+  return { events, people };
 });
 
 export const getChatBundle = cache(async (userId: string): Promise<{

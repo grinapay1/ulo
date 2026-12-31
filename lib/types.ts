@@ -201,6 +201,58 @@ export type LeaveRequestRecord = {
   updatedAt: string;
 };
 
+export type CalendarRecurrence = "none" | "weekly";
+
+export const CALENDAR_RECURRENCES = ["none", "weekly"] as const;
+
+/** Weekdays use the JS convention: 0 = Sunday … 6 = Saturday. */
+export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+export const WEEKDAY_LONG = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+/**
+ * A calendar event row. startsAt/endsAt are ISO strings whose date and time
+ * parts are exactly the wall-clock the creator picked (see
+ * lib/calendar-utils.ts) — render them from those parts, never through a
+ * timezone conversion. repeatUntil is a YYYY-MM-DD key or null (no end).
+ */
+export type CalendarEventRecord = {
+  id: string;
+  companyId: string | null;
+  createdById: string;
+  title: string;
+  notes: string;
+  location: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  recurrence: CalendarRecurrence;
+  weekdays: number[];
+  repeatUntil: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** One concrete happening of an event (a one-off has exactly one). */
+export type CalendarOccurrence = {
+  /** `${eventId}@${date}` — unique per occurrence. */
+  key: string;
+  eventId: string;
+  /** YYYY-MM-DD the occurrence falls on. */
+  date: string;
+  /** "HH:mm" wall-clock, null for all-day events. */
+  startTime: string | null;
+  endTime: string | null;
+  event: CalendarEventRecord;
+};
+
 export type WhosInEntry = {
   person: PublicUser;
   checkIn: CheckInRecord | null;
