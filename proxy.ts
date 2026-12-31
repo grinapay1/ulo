@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE = "ulo_session";
-const PUBLIC_PATHS = new Set(["/login", "/forgot-password", "/set-password"]);
+const PUBLIC_PATHS = new Set(["/login", "/forgot-password", "/set-password", "/setup/daily-key"]);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
