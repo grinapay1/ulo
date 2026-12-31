@@ -132,9 +132,14 @@ People screen says plainly that the invite was **not** sent.
 
 Open a task to attach a file (PDF, common images, text/CSV, Office
 documents, ZIP; 10 MB max) and to download files others attached.
-**For now files are stored on the server's local disk** under
-`data/uploads/` (never in `public/`), and downloads go through an
-authenticated route that checks the task belongs to your company.
+**For now files are stored on the server's local disk** in the directory
+named by the `UPLOAD_DIR` env var — production sets
+`UPLOAD_DIR=/var/lib/ulo/uploads`, owned by the service user, because the
+app directory is root-owned and the service cannot create folders inside
+it. When `UPLOAD_DIR` is unset the code falls back to `data/uploads/`
+under the app directory (local development). Files are never in
+`public/`, and downloads go through an authenticated route that checks
+the task belongs to your company.
 **Production should move attachment storage to object storage**
 (e.g. S3/R2) so files survive redeploys and can be served at scale —
 the storage helpers in `lib/attachments.ts` are the one place to change.

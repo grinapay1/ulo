@@ -9,10 +9,15 @@ import type { TaskAttachmentRecord } from "@/lib/types";
 
 /**
  * Task attachments — this stage only.
- * Bytes are stored on the server's local disk under data/uploads (never in
- * `public/`, so files are only reachable through the authenticated download
- * route). Production should move this to object storage (e.g. S3 / R2) and
- * store the object key in `storagePath` instead of a local path.
+ * Bytes are stored on the server's local disk (never in `public/`, so files
+ * are only reachable through the authenticated download route). The storage
+ * directory is set by the UPLOAD_DIR env var — production points it at
+ * /var/lib/ulo/uploads, a directory the service user owns, because the app
+ * directory itself is root-owned and the service cannot create folders
+ * inside it. When UPLOAD_DIR is unset it falls back to data/uploads under
+ * the app directory (local development). Production should eventually move
+ * this to object storage (e.g. S3 / R2) and store the object key in
+ * `storagePath` instead of a local path.
  */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -31,7 +36,7 @@ export const ALLOWED_ATTACHMENT_TYPES = new Map<string, string>([
   ["application/zip", ".zip"],
 ]);
 
-const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "data", "uploads");
 
 function mapAttachment(row: {
   id: string;
