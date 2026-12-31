@@ -131,7 +131,10 @@ People screen says plainly that the invite was **not** sent.
 ### File attachments on tasks
 
 Open a task to attach a file (PDF, common images, text/CSV, Office
-documents, ZIP; 10 MB max) and to download files others attached.
+documents, ZIP; 10 MB max) and to download files others attached. Files
+can also be attached while creating a task: pick them in the **New
+task** form and they upload to the new task through the same route as
+soon as it is created.
 **For now files are stored on the server's local disk** in the directory
 named by the `UPLOAD_DIR` env var — production sets
 `UPLOAD_DIR=/var/lib/ulo/uploads`, owned by the service user, because the

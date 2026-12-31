@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { motion } from "framer-motion";
-import { LayoutGrid, List, Paperclip, Plus } from "lucide-react";
+import { LayoutGrid, List, Paperclip, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
@@ -163,6 +163,31 @@ function TaskListRow({
   );
 }
 
+/** Client-side mirror of the server rules in lib/attachments.ts (the server
+ * still validates every upload — this only gives instant feedback). */
+const MAX_CREATE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const CREATE_FILE_ACCEPT =
+  ".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip";
+const CREATE_FILE_EXTENSIONS = new Set(CREATE_FILE_ACCEPT.split(","));
+
+function createFileError(file: File): string | null {
+  const extension = file.name.includes(".")
+    ? `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`
+    : "";
+  if (!CREATE_FILE_EXTENSIONS.has(extension)) {
+    return `"${file.name}" is not an allowed file type. Use PDF, an image, a document, a spreadsheet, text/CSV or ZIP.`;
+  }
+  if (file.size === 0) return `"${file.name}" is empty.`;
+  if (file.size > MAX_CREATE_FILE_BYTES) return `"${file.name}" is larger than 10 MB.`;
+  return null;
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 const emptyForm = {
   title: "",
   description: "",
@@ -203,6 +228,7 @@ export function TaskBoard({
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [createFiles, setCreateFiles] = useState<File[]>([]);
 
   useEffect(() => {
     setView(readStoredView());
@@ -235,7 +261,26 @@ export function TaskBoard({
 
   function openCreate() {
     setForm({ ...emptyForm, assigneeId: user.id });
+    setCreateFiles([]);
     setCreateOpen(true);
+  }
+
+  function queueCreateFiles(picked: FileList | null) {
+    if (!picked || picked.length === 0) return;
+    const valid: File[] = [];
+    for (const file of Array.from(picked)) {
+      const error = createFileError(file);
+      if (error) {
+        toast.error(error);
+      } else {
+        valid.push(file);
+      }
+    }
+    if (valid.length > 0) setCreateFiles((current) => [...current, ...valid]);
+  }
+
+  function removeCreateFile(index: number) {
+    setCreateFiles((current) => current.filter((_, itemIndex) => itemIndex !== index));
   }
 
   function openTask(task: TaskRecord) {
@@ -271,11 +316,46 @@ export function TaskBoard({
         toast.error(result.error);
         return;
       }
-      toast.success(result.message);
+      const taskId = result.id;
+      const failedFiles: string[] = [];
+      if (taskId && createFiles.length > 0) {
+        for (const file of createFiles) {
+          const uploadError = await uploadFileToTask(taskId, file);
+          if (uploadError) failedFiles.push(file.name);
+        }
+      }
       setCreateOpen(false);
+      if (failedFiles.length > 0) {
+        toast.error(
+          `Task created, but ${failedFiles.map((name) => `"${name}"`).join(", ")} could not be attached. You can add ${
+            failedFiles.length === 1 ? "it" : "them"
+          } from Task details.`,
+        );
+      } else {
+        toast.success(result.message);
+      }
+      setCreateFiles([]);
       router.refresh();
     } finally {
       setPending(false);
+    }
+  }
+
+  /** Uploads one file through the same route the Task details modal uses. */
+  async function uploadFileToTask(taskId: string, file: File): Promise<string | null> {
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const response = await fetch(`/api/tasks/${taskId}/attachments`, {
+        method: "POST",
+        body: form,
+        credentials: "same-origin",
+      });
+      if (response.ok) return null;
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      return data?.error ?? "Could not attach that file.";
+    } catch {
+      return "Could not attach that file.";
     }
   }
 
@@ -571,6 +651,49 @@ export function TaskBoard({
         }
       >
         {renderFields(false)}
+        <div className="mt-5 border-t border-ulo-line pt-4">
+          <h3 className="font-heading text-sm font-semibold">Files</h3>
+          <div className="mt-2 space-y-2">
+            {createFiles.length === 0 ? (
+              <p className="text-xs text-ulo-ink/55">No files attached yet.</p>
+            ) : (
+              createFiles.map((file, index) => (
+                <div
+                  key={`${file.name}-${file.size}-${index}`}
+                  className="flex items-center gap-2 rounded-lg bg-ulo-mist px-3 py-2 text-sm"
+                >
+                  <Paperclip size={14} className="shrink-0 text-ulo-navy" />
+                  <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                  <span className="shrink-0 text-xs text-ulo-ink/50">{formatFileSize(file.size)}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${file.name}`}
+                    className="shrink-0 cursor-pointer rounded p-0.5 text-ulo-ink/50 hover:text-ulo-ink"
+                    onClick={() => removeCreateFile(index)}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+          <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-white px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
+            <Paperclip size={15} />
+            Attach a file
+            <input
+              type="file"
+              multiple
+              className="hidden"
+              accept={CREATE_FILE_ACCEPT}
+              disabled={pending}
+              onChange={(event) => {
+                queueCreateFiles(event.target.files);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          <p className="mt-1.5 text-[11px] text-ulo-ink/45">PDF, image, document, spreadsheet, text/CSV or ZIP · 10 MB max</p>
+        </div>
       </Modal>
 
       <Modal
