@@ -272,16 +272,24 @@ export function ChatRoom({
 
         <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-ulo-mist/40">
           <header className="border-b border-ulo-line bg-white px-3 py-2.5 sm:px-5 sm:py-3">
-            <div className="md:hidden">
-              <LabelSelect
-                channels={channels}
-                value={activeChannelId ?? ""}
-                onChange={setActiveChannelId}
-                onNewRoom={() => setRoomOpen(true)}
-                onNewDm={() => setDmOpen(true)}
-                onMembers={
-                  activeChannel?.kind === "room" ? () => setMembersOpen(true) : undefined
-                }
+            <div className="flex items-center gap-2 md:hidden">
+              <div className="min-w-0 flex-1">
+                <LabelSelect
+                  channels={channels}
+                  value={activeChannelId ?? ""}
+                  onChange={setActiveChannelId}
+                  onNewRoom={() => setRoomOpen(true)}
+                  onNewDm={() => setDmOpen(true)}
+                  onMembers={
+                    activeChannel?.kind === "room" ? () => setMembersOpen(true) : undefined
+                  }
+                />
+              </div>
+              <StartCallButton
+                channelId={activeChannelId}
+                callsEnabled={callsEnabled}
+                currentUserId={user.id}
+                canEndCall={user.role === "admin" || user.role === "manager"}
               />
             </div>
             <div className="hidden items-start justify-between gap-3 md:flex">
