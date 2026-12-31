@@ -163,8 +163,48 @@ export const DEPARTMENTS = [
   "Field",
 ] as const;
 
+export type LeaveType = "annual" | "sick" | "personal" | "unpaid" | "other";
+export type LeaveStatus = "pending" | "approved" | "declined" | "cancelled";
+
+export const LEAVE_TYPES = ["annual", "sick", "personal", "unpaid", "other"] as const;
+export const LEAVE_STATUSES = ["pending", "approved", "declined", "cancelled"] as const;
+
+export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
+  annual: "Annual leave",
+  sick: "Sick leave",
+  personal: "Personal leave",
+  unpaid: "Unpaid leave",
+  other: "Other",
+};
+
+export const LEAVE_STATUS_LABELS: Record<LeaveStatus, string> = {
+  pending: "Pending",
+  approved: "Approved",
+  declined: "Declined",
+  cancelled: "Cancelled",
+};
+
+/** Dates are YYYY-MM-DD calendar keys (no time), exactly as picked. */
+export type LeaveRequestRecord = {
+  id: string;
+  companyId: string | null;
+  userId: string;
+  type: LeaveType;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: LeaveStatus;
+  decidedById: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type WhosInEntry = {
   person: PublicUser;
   checkIn: CheckInRecord | null;
   online: boolean;
+  /** True when an approved leave request covers today. */
+  onLeave: boolean;
 };

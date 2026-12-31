@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getOnLeaveUserIds } from "@/lib/leave-store";
 import { getPrisma } from "@/lib/prisma";
 import { createId, ensureSeeded, isOnline } from "@/lib/store";
 import type { CheckInMode, CheckInRecord, LoginEventRecord, PublicUser, WhosInEntry } from "@/lib/types";
@@ -128,12 +129,15 @@ export async function listRecentLoginEvents(
   }));
 }
 
-/** "Who's in" — every active person in the company, with today's check-in and presence. */
+/** "Who's in" — every active person in the company, with today's check-in, presence and approved leave. */
 export async function getWhosIn(
   companyId: string | null,
   people: PublicUser[],
 ): Promise<WhosInEntry[]> {
-  const checkIns = await listCheckInsForDate(companyId);
+  const [checkIns, onLeaveIds] = await Promise.all([
+    listCheckInsForDate(companyId),
+    getOnLeaveUserIds(companyId, todayKey()),
+  ]);
   const byUser = new Map(checkIns.map((item) => [item.userId, item]));
   return people
     .filter((person) => person.status !== "disabled")
@@ -141,9 +145,11 @@ export async function getWhosIn(
       person,
       checkIn: byUser.get(person.id) ?? null,
       online: isOnline(person.lastSeenAt),
+      onLeave: onLeaveIds.has(person.id),
     }))
     .sort((a, b) => {
       if (Boolean(a.checkIn) !== Boolean(b.checkIn)) return a.checkIn ? -1 : 1;
+      if (a.onLeave !== b.onLeave) return a.onLeave ? -1 : 1;
       return a.person.name.localeCompare(b.person.name);
     });
 }

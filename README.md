@@ -66,7 +66,8 @@ People screen says plainly that the invite was **not** sent.
 - Staff chat with channels, rooms, direct messages, message history, and
   live updates over SSE
 - Announcements feed with create/edit/pin/delete and live updates over SSE
-- Calendar; coming soon rooms for documents and leave
+- Leave requests with approvals (see below)
+- Calendar; a coming soon room for documents
 
 ### HR — check-in, who's in, who's online
 
@@ -80,6 +81,30 @@ People screen says plainly that the invite was **not** sent.
   check-ins, who is online now, days present this week, and recent logins
   (every successful sign-in is recorded). Access is enforced on the server —
   staff are redirected away, not just missing a link.
+
+### Leave — requests and approvals
+
+- Every staff member gets a **Leave** page in the main nav. The request
+  form asks for the type of leave (annual, sick, personal, unpaid, other),
+  a **From** date and a **To** date, and shows the range with its day
+  count as you pick — e.g. "Mon 4 Jan 2027 → Fri 8 Jan 2027 · 5 days"
+  (calendar days, inclusive). The To date must be the same day as the
+  From date or after it.
+- **HR and management are in charge of approvals.** Admins and managers
+  see an **Approvals** queue at the top of the Leave page with every
+  pending request in their company, and approve or decline with an
+  optional note. A requester can cancel their own request while it is
+  still pending.
+- **Nobody can decide their own request.** Your own requests never
+  appear in your Approvals queue, and the server action refuses the
+  decision too — another manager or HR has to decide it.
+- The leaders' **HR page** carries a Leave panel: how many requests are
+  waiting (with a link to the Leave page), who is on leave today, and
+  upcoming approved leave. The dashboard and HR **Who's in** lists also
+  mark anyone with approved leave covering today as **On leave**.
+- Notifications are the usual free Web Push: a new request pings the
+  company's active admins/managers (never the requester), and the
+  decision pings the requester.
 
 ### File attachments on tasks
 

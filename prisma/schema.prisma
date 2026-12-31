@@ -44,6 +44,21 @@ enum CheckInMode {
   home
 }
 
+enum LeaveType {
+  annual
+  sick
+  personal
+  unpaid
+  other
+}
+
+enum LeaveStatus {
+  pending
+  approved
+  declined
+  cancelled
+}
+
 /// A company / workspace. Every user, task, announcement, chat channel and
 /// check-in belongs to one company, so firms can use Ulo without seeing
 /// each other's data. The seeded Grina team is the first company.
@@ -62,6 +77,7 @@ model Company {
   loginEvents   LoginEvent[]
   pushSubscriptions PushSubscription[]
   callSessions  CallSession[]
+  leaveRequests LeaveRequest[]
 
   @@index([slug])
 }
@@ -101,6 +117,8 @@ model User {
   pushSubscriptions PushSubscription[]
   lessonProgress  LessonProgress[]
   startedCallSessions CallSession[]   @relation("CallSessionStarter")
+  leaveRequests   LeaveRequest[]        @relation("LeaveRequester")
+  decidedLeaveRequests LeaveRequest[]   @relation("LeaveDecider")
 
   @@index([department])
   @@index([status])
@@ -331,6 +349,36 @@ model CallSession {
   @@index([companyId])
   @@index([expiresAt])
   @@index([shareToken])
+}
+
+/// One leave request from a staff member. Dates are calendar dates
+/// (Postgres DATE, no time) so "From → To" is exactly what the person
+/// picked. HR and management (admin/manager roles) approve or decline;
+/// nobody can decide their own request — that rule is enforced in the
+/// server action, not just hidden in the UI. The requester can cancel
+/// while the request is still pending.
+model LeaveRequest {
+  id           String      @id
+  companyId    String?
+  userId       String
+  type         LeaveType
+  startDate    DateTime    @db.Date
+  endDate      DateTime    @db.Date
+  reason       String      @default("")
+  status       LeaveStatus @default(pending)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime
+  updatedAt    DateTime
+
+  user      User     @relation("LeaveRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User?    @relation("LeaveDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, status])
+  @@index([userId])
+  @@index([companyId, startDate])
 }
 
 /// One row per successful sign-in, for the leaders-only HR history.

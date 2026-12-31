@@ -4,8 +4,10 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { listAnnouncements } from "@/lib/announcement-store";
 import { listAttachmentsForTasks } from "@/lib/attachments";
+import { isLeader } from "@/lib/authz";
 import { listChatChannelsForUser, listChatMessages } from "@/lib/chat-store";
 import { getWhosIn, getMyCheckIn } from "@/lib/hr-store";
+import { listLeaveRequestsForUser, listPendingLeaveRequests } from "@/lib/leave-store";
 import { getSessionUser } from "@/lib/session";
 import { listComments, listPublicUsers, listTasks } from "@/lib/store";
 import type {
@@ -13,6 +15,7 @@ import type {
   ChatChannelRecord,
   ChatMessageRecord,
   CheckInRecord,
+  LeaveRequestRecord,
   PublicUser,
   SessionUser,
   TaskAttachmentRecord,
@@ -92,6 +95,30 @@ export const getAnnouncementsBundle = cache(async (): Promise<{
     listPublicUsers(companyId),
   ]);
   return { announcements, people };
+});
+
+/**
+ * Leave page data. Everyone gets their own requests; leaders (HR and
+ * management) also get the company approvals queue — with their OWN
+ * requests left out, because nobody can decide their own leave.
+ */
+export const getLeaveBundle = cache(async (): Promise<{
+  myRequests: LeaveRequestRecord[];
+  approvals: LeaveRequestRecord[] | null;
+  people: PublicUser[];
+}> => {
+  const user = await getSessionUser();
+  if (!user) return { myRequests: [], approvals: null, people: [] };
+  const [myRequests, people] = await Promise.all([
+    listLeaveRequestsForUser(user.id),
+    listPublicUsers(user.companyId),
+  ]);
+  const approvals = isLeader(user)
+    ? (await listPendingLeaveRequests(user.companyId)).filter(
+        (request) => request.userId !== user.id,
+      )
+    : null;
+  return { myRequests, approvals, people };
 });
 
 export const getHrBundle = cache(async (): Promise<{

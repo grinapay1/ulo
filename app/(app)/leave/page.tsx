@@ -1,10 +1,20 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { LeaveBoard } from "@/components/leave/leave-board";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { getLeaveBundle, requirePageUser } from "@/lib/queries";
+
+async function LeaveContent() {
+  const user = await requirePageUser();
+  const { myRequests, approvals, people } = await getLeaveBundle();
+  return (
+    <LeaveBoard user={user} myRequests={myRequests} approvals={approvals} people={people} />
+  );
+}
 
 export default function LeavePage() {
   return (
-    <ComingSoon
-      title="Leave"
-      description="Time off requests and team availability will be managed here."
-    />
+    <Suspense fallback={<PageSkeleton />}>
+      <LeaveContent />
+    </Suspense>
   );
 }

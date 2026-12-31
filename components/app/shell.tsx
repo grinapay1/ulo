@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   Bell,
   CalendarDays,
+  CalendarOff,
   CheckSquare,
   ClipboardList,
   GraduationCap,
@@ -36,6 +37,7 @@ const nav: NavItem[] = [
   { href: "/announcements", label: "Announcements", icon: Bell, badgeKey: "announcements" as const },
   { href: "/people", label: "Staffs", icon: Users },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/leave", label: "Leave", icon: CalendarOff },
   { href: "/learning", label: "Learning", icon: GraduationCap },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
@@ -45,7 +47,6 @@ const leaderNav: NavItem[] = [{ href: "/hr", label: "HR — Who's in", icon: Cli
 
 const soon: { href: string; label: string; icon: LucideIcon }[] = [
   // { href: "/documents", label: "Documents", icon: FileText },
-  // { href: "/leave", label: "Leave", icon: Clock3 },
 ];
 
 function NavBadge({ count }: { count: number }) {

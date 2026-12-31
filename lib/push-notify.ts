@@ -1,11 +1,13 @@
 import "server-only";
 
+import { formatLeaveRangeWithDays } from "@/lib/leave-utils";
 import { firePush } from "@/lib/push";
 import { getUserById, listUsers } from "@/lib/store";
 import type {
   AnnouncementRecord,
   ChatChannelRecord,
   ChatMessageRecord,
+  LeaveRequestRecord,
   TaskRecord,
 } from "@/lib/types";
 
@@ -68,6 +70,46 @@ export function notifyTaskAssignedPush(task: TaskRecord, actorId: string): void 
     body: preview(task.title, 120),
     url: "/tasks",
     tag: `task-${task.id}`,
+  });
+}
+
+/** New leave request → HR and management (active admins/managers), never the requester. */
+export async function notifyLeaveRequestPush(request: LeaveRequestRecord): Promise<void> {
+  try {
+    const [requester, users] = await Promise.all([
+      getUserById(request.userId),
+      listUsers(request.companyId),
+    ]);
+    const recipients = users
+      .filter(
+        (user) =>
+          user.status === "active" &&
+          (user.role === "admin" || user.role === "manager") &&
+          user.id !== request.userId,
+      )
+      .map((user) => user.id);
+    firePush(recipients, {
+      title: "New leave request",
+      body: `${requester?.name ?? "A staff member"} — ${formatLeaveRangeWithDays(request.startDate, request.endDate)}`,
+      url: "/leave",
+      tag: `leave-${request.id}`,
+    });
+  } catch {
+    // Best effort only.
+  }
+}
+
+/** Leave decision → the person who asked. */
+export function notifyLeaveDecisionPush(request: LeaveRequestRecord): void {
+  const approved = request.status === "approved";
+  firePush([request.userId], {
+    title: approved ? "Your leave was approved" : "Your leave was declined",
+    body: preview(
+      `${formatLeaveRangeWithDays(request.startDate, request.endDate)}${request.decisionNote ? ` — ${request.decisionNote}` : ""}`,
+      140,
+    ),
+    url: "/leave",
+    tag: `leave-${request.id}`,
   });
 }
 

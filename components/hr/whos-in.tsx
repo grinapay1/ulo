@@ -32,7 +32,7 @@ export function WhosInList({ entries, showLastSeen = false }: { entries: WhosInE
         {entries.length === 0 ? (
           <p className="text-sm text-ulo-ink/60">No staff yet.</p>
         ) : (
-          entries.map(({ person, checkIn, online }) => (
+          entries.map(({ person, checkIn, online, onLeave }) => (
             <div key={person.id} className="flex items-center gap-3 rounded-xl px-1 py-1">
               <span className="relative shrink-0">
                 <Avatar name={person.name} size="sm" />
@@ -45,13 +45,22 @@ export function WhosInList({ entries, showLastSeen = false }: { entries: WhosInE
                 />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{person.name}</p>
+                <p className="flex items-center gap-2 truncate text-sm font-medium">
+                  <span className="truncate">{person.name}</span>
+                  {onLeave ? (
+                    <span className="shrink-0 rounded-full bg-ulo-gold-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ulo-navy-deep">
+                      On leave
+                    </span>
+                  ) : null}
+                </p>
                 <p className="truncate text-xs text-ulo-ink/55">
                   {checkIn
                     ? checkIn.checkOutAt
                       ? `Out at ${timeLabel(checkIn.checkOutAt)} · ${checkIn.mode === "home" ? "Home" : "Office"}`
                       : `In at ${timeLabel(checkIn.checkInAt)} · ${checkIn.mode === "home" ? "Home" : "Office"}`
-                    : "Not checked in"}
+                    : onLeave
+                      ? "On leave today"
+                      : "Not checked in"}
                   {showLastSeen ? ` · ${lastSeenLabel(person.lastSeenAt)}` : online ? " · Online" : ""}
                 </p>
               </div>
