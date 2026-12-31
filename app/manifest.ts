@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Grina staff home",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#f8f7ec",
+    background_color: "#f4f0db",
     theme_color: "#0A1F44",
     icons: [
       { src: "/brand/ulo-app-icon-192.png", sizes: "192x192", type: "image/png" },

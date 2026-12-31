@@ -7,18 +7,23 @@ with Next.js, Tailwind CSS, and Framer Motion.
 
 **Branding:** the Ulo logo (house/U mark + wordmark) keeps its original
 shape. Its colours are now Grina navy/gold — navy `#0A1F44` / `#071630` /
-`#0A1A38`, gold `#C9A227`, gold-soft `#F4E9C8`, background `#F8F7EC`,
+`#0A1A38`, gold `#C9A227`, gold-soft `#F4E9C8`, background `#F4F0DB`,
 ink `#101828` — replacing the old green palette throughout the app and in
 every logo file in `public/brand/`.
 
 **Surface tint:** card and panel surfaces are not pure white — they use
-the `bg-ulo-card` utility, a soft greenish-gold wash (`#F4F5DC`, gold with
-a breath of the old Ulo green) defined in one place in `app/globals.css`
-(`--ulo-surface` in `:root` and `--color-ulo-card` in the theme tokens).
-The page background (`--background` / `ulo-mist`) is warmed to `#F8F7EC`
-to sit with it. To change the wash, edit those values only. The navy
-sidebar, gold buttons, form inputs and the Daily call panel deliberately
-keep their original colours.
+the `bg-ulo-card` utility, a shiny satin greenish-gold gradient defined
+in one place in `app/globals.css`: a greenish-gold base sweep (`#F0E4B8`
+→ `#E9DDAE` → `#E5D6A4` → `#E2D29C`) feathered with wine (`#7A1F2B`,
+top-left) and navy (`#0A1F44`, bottom-right) at low alpha, plus a pale
+specular sheen — see the `.bg-ulo-card` rule there. `--ulo-surface` in
+`:root` and `--color-ulo-card` in the theme tokens hold the solid
+mid-tone (`#E7DCAC`) used as the gradient's fallback and by the
+`bg-ulo-card/70|85|95` blends. The page background (`--background` /
+`ulo-mist`) is a richer warm tint (`#F4F0DB`) so the panels lift from
+it. To change the treatment, edit those values only. The navy sidebar,
+gold buttons, form inputs and the Daily call panel deliberately keep
+their original colours.
 
 ## Run locally
 
