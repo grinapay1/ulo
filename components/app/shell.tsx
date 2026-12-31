@@ -8,7 +8,6 @@ import {
   CalendarDays,
   CheckSquare,
   ClipboardList,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -35,12 +34,11 @@ const nav: NavItem[] = [
   { href: "/chat", label: "Chat", icon: MessageCircle, badgeKey: "chat" as const },
   { href: "/announcements", label: "Announcements", icon: Bell, badgeKey: "announcements" as const },
   { href: "/people", label: "Staffs", icon: Users },
-  // HR is for everyone: staff see only the Leave section inside it, while
-  // leaders also see attendance, presence and login history. The /hr page
-  // enforces that split on the server.
+  // HR is for everyone: staff see only the Leave and Learning sections
+  // inside it, while leaders also see attendance, presence and login
+  // history. The /hr page enforces that split on the server.
   { href: "/hr", label: "HR", icon: ClipboardList },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/learning", label: "Learning", icon: GraduationCap },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 
@@ -169,7 +167,7 @@ function ShellChrome({ user, children }: { user: SessionUser; children: React.Re
       </aside>
 
       <div className="flex h-dvh min-h-0 min-w-0 flex-col">
-        <header className="z-40 flex shrink-0 items-center justify-between border-b border-ulo-line bg-white/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-white/85 md:hidden">
+        <header className="z-40 flex shrink-0 items-center justify-between border-b border-ulo-line bg-ulo-card/95 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-ulo-card/85 md:hidden">
           <Logo variant="horizontal" height={28} />
           <button
             type="button"

@@ -29,7 +29,7 @@ export function CheckInPanel({ myCheckIn }: { myCheckIn: CheckInRecord | null })
   }
 
   return (
-    <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-heading text-lg font-semibold">Today at work</h2>

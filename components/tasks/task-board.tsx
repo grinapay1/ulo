@@ -66,7 +66,7 @@ function TaskGridCard({
   return (
     <button
       type="button"
-      className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-ulo-line bg-white p-3 text-left shadow-sm transition active:scale-[0.99] hover:border-ulo-gold/40 hover:shadow-md sm:min-h-[10.5rem] sm:p-4"
+      className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-ulo-line bg-ulo-card p-3 text-left shadow-sm transition active:scale-[0.99] hover:border-ulo-gold/40 hover:shadow-md sm:min-h-[10.5rem] sm:p-4"
       onClick={() => onOpen(task)}
     >
       <div className="flex items-start justify-between gap-1.5">
@@ -117,7 +117,7 @@ function TaskListRow({
   return (
     <button
       type="button"
-      className="w-full cursor-pointer rounded-xl border border-ulo-line bg-white px-3 py-2.5 text-left transition active:scale-[0.995] hover:border-ulo-gold/40 hover:bg-white sm:grid sm:grid-cols-[minmax(0,1.8fr)_7.5rem_6.5rem_8rem_5.5rem] sm:items-center sm:gap-3 sm:px-4 sm:py-3"
+      className="w-full cursor-pointer rounded-xl border border-ulo-line bg-ulo-card px-3 py-2.5 text-left transition active:scale-[0.995] hover:border-ulo-gold/40 hover:bg-ulo-card sm:grid sm:grid-cols-[minmax(0,1.8fr)_7.5rem_6.5rem_8rem_5.5rem] sm:items-center sm:gap-3 sm:px-4 sm:py-3"
       onClick={() => onOpen(task)}
     >
       {/* Mobile compact row */}
@@ -551,7 +551,7 @@ export function TaskBoard({
 
         <div className="flex items-center gap-2">
           <div
-            className="inline-flex shrink-0 rounded-lg border border-ulo-line bg-white p-1"
+            className="inline-flex shrink-0 rounded-lg border border-ulo-line bg-ulo-card p-1"
             role="group"
             aria-label="Task layout"
           >
@@ -611,7 +611,7 @@ export function TaskBoard({
       </motion.div>
 
       {visible.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-ulo-line bg-white px-4 py-10 text-center text-sm text-ulo-ink/55">
+        <p className="rounded-xl border border-dashed border-ulo-line bg-ulo-card px-4 py-10 text-center text-sm text-ulo-ink/55">
           No tasks match this view.
         </p>
       ) : view === "grid" ? (
@@ -677,7 +677,7 @@ export function TaskBoard({
               ))
             )}
           </div>
-          <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-white px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
+          <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-ulo-card px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
             <Paperclip size={15} />
             Attach a file
             <input
@@ -748,7 +748,7 @@ export function TaskBoard({
             )}
           </div>
           {canEditSelected ? (
-            <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-white px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
+            <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-ulo-card px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
               <Paperclip size={15} />
               {uploading ? "Attaching…" : "Attach a file"}
               <input

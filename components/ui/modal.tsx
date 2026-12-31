@@ -40,7 +40,7 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
-            className="flex max-h-[min(92dvh,920px)] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+            className="flex max-h-[min(92dvh,920px)] w-full max-w-lg flex-col rounded-t-2xl bg-ulo-card shadow-xl sm:rounded-2xl"
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 18 }}
@@ -63,7 +63,7 @@ export function Modal({
               {children}
             </div>
             {footer ? (
-              <div className="shrink-0 border-t border-ulo-line bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+              <div className="shrink-0 border-t border-ulo-line bg-ulo-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
                 {footer}
               </div>
             ) : null}

@@ -210,7 +210,7 @@ export function ChatRoom({
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="hidden border-r border-ulo-line bg-white md:flex md:flex-col">
+        <aside className="hidden border-r border-ulo-line bg-ulo-card md:flex md:flex-col">
           <div className="border-b border-ulo-line px-4 py-4">
             <h1 className="font-heading text-xl font-semibold">Chat</h1>
             <p className="mt-1 text-xs text-ulo-ink/55">Channels, rooms, and DMs</p>
@@ -271,7 +271,7 @@ export function ChatRoom({
         </aside>
 
         <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-ulo-mist/40">
-          <header className="border-b border-ulo-line bg-white px-3 py-2.5 sm:px-5 sm:py-3">
+          <header className="border-b border-ulo-line bg-ulo-card px-3 py-2.5 sm:px-5 sm:py-3">
             <div className="flex items-center gap-2 md:hidden">
               <div className="min-w-0 flex-1">
                 <LabelSelect
@@ -337,7 +337,7 @@ export function ChatRoom({
             {loadingChannel ? (
               <p className="text-sm text-ulo-ink/55">Loading messages…</p>
             ) : messages.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-ulo-line bg-white px-4 py-8 text-center text-sm text-ulo-ink/55">
+              <p className="rounded-xl border border-dashed border-ulo-line bg-ulo-card px-4 py-8 text-center text-sm text-ulo-ink/55">
                 No messages yet. Say hello.
               </p>
             ) : (
@@ -356,7 +356,7 @@ export function ChatRoom({
                       <div
                         className={cn(
                           "max-w-[min(100%,28rem)] rounded-2xl px-3.5 py-2.5 shadow-sm",
-                          mine ? "bg-ulo-gold text-white" : "border border-ulo-line bg-white",
+                          mine ? "bg-ulo-gold text-white" : "border border-ulo-line bg-ulo-card",
                         )}
                       >
                         <div
@@ -383,7 +383,7 @@ export function ChatRoom({
           </div>
 
           <form
-            className="border-t border-ulo-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
+            className="border-t border-ulo-line bg-ulo-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
             onSubmit={(event) => {
               event.preventDefault();
               void sendMessage();

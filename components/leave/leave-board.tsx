@@ -178,7 +178,7 @@ export function LeaveBoard({
       )}
 
       {approvals !== null ? (
-        <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-heading text-lg font-semibold">Approvals</h2>
             <span className="rounded-full bg-ulo-gold-soft px-2.5 py-0.5 text-xs font-medium text-ulo-navy-deep">
@@ -262,7 +262,7 @@ export function LeaveBoard({
       ) : null}
 
       {onLeaveToday !== null || upcomingLeave !== null ? (
-        <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm">
           <h2 className="font-heading text-lg font-semibold">Who is on leave</h2>
           <div className="mt-3 space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-ulo-ink/45">
@@ -307,7 +307,7 @@ export function LeaveBoard({
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm">
         <h2 className="font-heading text-lg font-semibold">Request leave</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -374,7 +374,7 @@ export function LeaveBoard({
         </p>
       </section>
 
-      <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm">
         <h2 className="font-heading text-lg font-semibold">My requests</h2>
         {mine.length === 0 ? (
           <p className="mt-3 text-sm text-ulo-ink/60">

@@ -51,7 +51,7 @@ export function DashboardOverview({
         {stats.map((stat, index) => (
           <motion.div
             key={stat.label}
-            className="rounded-xl border border-ulo-line bg-white px-3 py-3 shadow-sm sm:rounded-2xl sm:p-5"
+            className="rounded-xl border border-ulo-line bg-ulo-card px-3 py-3 shadow-sm sm:rounded-2xl sm:p-5"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05 }}
@@ -69,7 +69,7 @@ export function DashboardOverview({
       <WhosInList entries={whosIn} />
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm sm:p-5">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
             <h2 className="font-heading text-lg font-semibold">Your open work</h2>
             <Link href="/tasks" className="cursor-pointer text-sm font-medium text-ulo-gold">
@@ -106,7 +106,7 @@ export function DashboardOverview({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm sm:p-5">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
             <h2 className="font-heading text-lg font-semibold">Staffs</h2>
             <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-gold">

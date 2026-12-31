@@ -6,7 +6,7 @@ import { LoginForm } from "@/components/auth/login-form";
 export function LoginScreen() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-ulo-mist p-4 sm:p-8">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(7,22,48,0.18)] md:grid-cols-2">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] bg-ulo-card shadow-[0_24px_80px_rgba(7,22,48,0.18)] md:grid-cols-2">
         <section className="ulo-gradient relative flex min-h-[320px] flex-col items-center justify-center px-8 py-12 text-center text-white md:min-h-[640px]">
           <Logo variant="mark-white" height={148} className="mx-auto" />
           <h1 className="mt-10 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">

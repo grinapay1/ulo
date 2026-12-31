@@ -36,7 +36,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
         switch (section.kind) {
           case "text":
             return (
-              <section key={index} className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm sm:p-6">
+              <section key={index} className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
                 <SectionHeading>{section.heading}</SectionHeading>
                 {section.paragraphs?.map((paragraph, i) => (
                   <p key={i} className="mt-2 text-sm leading-6 text-ulo-ink/75">
@@ -74,7 +74,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
             );
           case "phrases":
             return (
-              <section key={index} className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm sm:p-6">
+              <section key={index} className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
                 <SectionHeading>{section.heading}</SectionHeading>
                 {section.intro ? <p className="mt-2 text-sm leading-6 text-ulo-ink/65">{section.intro}</p> : null}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -91,7 +91,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
             );
           case "dialogue":
             return (
-              <section key={index} className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm sm:p-6">
+              <section key={index} className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
                 <SectionHeading>{section.heading}</SectionHeading>
                 {section.intro ? <p className="mt-2 text-sm leading-6 text-ulo-ink/65">{section.intro}</p> : null}
                 <div className="mt-4 space-y-4">
@@ -117,7 +117,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
             );
           case "steps":
             return (
-              <section key={index} className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm sm:p-6">
+              <section key={index} className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
                 <SectionHeading>{section.heading}</SectionHeading>
                 {section.intro ? <p className="mt-2 text-sm leading-6 text-ulo-ink/65">{section.intro}</p> : null}
                 <ol className="mt-4 space-y-3">
@@ -139,7 +139,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
             );
           case "words":
             return (
-              <section key={index} className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm sm:p-6">
+              <section key={index} className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
                 <SectionHeading>{section.heading}</SectionHeading>
                 {section.intro ? <p className="mt-2 text-sm leading-6 text-ulo-ink/65">{section.intro}</p> : null}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -170,7 +170,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
             );
           case "examples":
             return (
-              <section key={index} className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm sm:p-6">
+              <section key={index} className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
                 <SectionHeading>{section.heading}</SectionHeading>
                 {section.intro ? <p className="mt-2 text-sm leading-6 text-ulo-ink/65">{section.intro}</p> : null}
                 <div className="mt-4 space-y-3">
@@ -189,7 +189,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
             );
           case "practice":
             return (
-              <section key={index} className="rounded-2xl border-2 border-dashed border-ulo-gold/60 bg-white p-5 sm:p-6">
+              <section key={index} className="rounded-2xl border-2 border-dashed border-ulo-gold/60 bg-ulo-card p-5 sm:p-6">
                 <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-ulo-navy-deep">
                   <PenLine size={19} className="text-ulo-gold" />
                   {section.heading}

@@ -30,7 +30,7 @@ export function LessonQuiz({ questions }: { questions: QuizQuestion[] }) {
   }
 
   return (
-    <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
       <h2 className="flex items-center gap-2 font-heading text-xl font-semibold text-ulo-navy-deep">
         <HelpCircle size={21} className="text-ulo-gold" />
         Quick quiz
@@ -60,10 +60,10 @@ export function LessonQuiz({ questions }: { questions: QuizQuestion[] }) {
                       onClick={() => choose(questionIndex, optionIndex)}
                       className={cn(
                         "flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition",
-                        chosen === null && "border-ulo-line bg-white hover:border-ulo-gold hover:bg-ulo-gold-soft/40",
+                        chosen === null && "border-ulo-line bg-ulo-card hover:border-ulo-gold hover:bg-ulo-gold-soft/40",
                         chosen !== null && isAnswer && "border-ulo-gold bg-ulo-gold-soft font-medium text-ulo-navy-deep",
                         chosen !== null && isChosen && !isAnswer && "border-red-300 bg-red-50 text-red-800",
-                        chosen !== null && !isChosen && !isAnswer && "border-ulo-line bg-white text-ulo-ink/50",
+                        chosen !== null && !isChosen && !isAnswer && "border-ulo-line bg-ulo-card text-ulo-ink/50",
                       )}
                     >
                       <span>{option}</span>

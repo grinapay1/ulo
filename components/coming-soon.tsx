@@ -13,7 +13,7 @@ export function ComingSoon({
   return (
     <div className="flex min-h-[70vh] items-center justify-center p-6">
       <motion.div
-        className="w-full max-w-lg rounded-3xl border border-ulo-line bg-white p-8 text-center shadow-sm"
+        className="w-full max-w-lg rounded-3xl border border-ulo-line bg-ulo-card p-8 text-center shadow-sm"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
       >

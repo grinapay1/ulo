@@ -182,7 +182,7 @@ export function AnnouncementsFeed({
       </div>
 
       {announcements.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-ulo-line bg-white px-6 py-16 text-center">
+        <div className="rounded-2xl border border-dashed border-ulo-line bg-ulo-card px-6 py-16 text-center">
           <Bell className="mx-auto text-ulo-ink/35" size={28} />
           <p className="mt-4 font-heading text-xl font-semibold text-ulo-ink">No announcements yet</p>
           <p className="mt-2 text-sm text-ulo-ink/60">
@@ -202,7 +202,7 @@ export function AnnouncementsFeed({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.2) }}
                 className={cn(
-                  "rounded-2xl border border-ulo-line bg-white p-5 shadow-sm",
+                  "rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm",
                   item.pinned && "border-ulo-gold/40 bg-[#f7fbf8]",
                 )}
               >

@@ -34,7 +34,7 @@ export function ProfilePanel({ user, profile }: { user: SessionUser; profile: Pu
         <p className="mt-1 text-sm text-ulo-ink/65">Your details in the Ulo house.</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <Avatar name={profile.name} size="lg" />
             <div>
@@ -64,7 +64,7 @@ export function ProfilePanel({ user, profile }: { user: SessionUser; profile: Pu
             </Button>
           </div>
         </section>
-        <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm">
           <h2 className="font-heading text-lg font-semibold">Change password</h2>
           <form action={action} className="mt-4 space-y-3">
             <div>

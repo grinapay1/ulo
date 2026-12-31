@@ -25,7 +25,7 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
       <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-gold">
         Back to staffs
       </Link>
-      <section className="rounded-2xl border border-ulo-line bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-ulo-line bg-ulo-card p-6 shadow-sm">
         <div className="flex items-start gap-4">
           <Avatar name={person.name} size="lg" />
           <div>
@@ -57,7 +57,7 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </dl>
       </section>
-      <section className="rounded-2xl border border-ulo-line bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-ulo-line bg-ulo-card p-6 shadow-sm">
         <h2 className="font-heading text-lg font-semibold">Assigned work</h2>
         <div className="mt-3 space-y-2">
           {assigned.length === 0 ? <p className="text-sm text-ulo-ink/60">No tasks assigned.</p> : null}

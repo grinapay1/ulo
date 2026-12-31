@@ -22,7 +22,9 @@ export async function markLessonCompleteAction(
   }
 
   await markLessonComplete(session.id, courseSlug, lessonSlug);
-  revalidatePath("/learning");
+  // Progress is shown in the Learning section inside HR (/learning itself
+  // now redirects there), so refresh HR alongside the course pages.
+  revalidatePath("/hr");
   revalidatePath(`/learning/${courseSlug}`);
   revalidatePath(`/learning/${courseSlug}/${lessonSlug}`);
   return { ok: true, message: "Lesson complete. Well done!" };

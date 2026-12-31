@@ -21,7 +21,7 @@ function lastSeenLabel(lastSeenAt: string | null) {
 export function WhosInList({ entries, showLastSeen = false }: { entries: WhosInEntry[]; showLastSeen?: boolean }) {
   const inCount = entries.filter((entry) => entry.checkIn && !entry.checkIn.checkOutAt).length;
   return (
-    <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
         <h2 className="font-heading text-lg font-semibold">Who&rsquo;s in</h2>
         <span className="rounded-full bg-ulo-gold-soft px-2.5 py-0.5 text-xs font-medium text-ulo-navy-deep">

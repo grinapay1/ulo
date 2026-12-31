@@ -20,7 +20,7 @@ async function CourseContent({ params }: { params: Promise<{ courseSlug: string 
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:space-y-6 sm:p-6 lg:p-8">
-      <Link href="/learning" className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-ulo-gold">
+      <Link href="/hr#learning" className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-ulo-gold">
         <ArrowLeft size={16} />
         All courses
       </Link>
@@ -72,7 +72,7 @@ async function CourseContent({ params }: { params: Promise<{ courseSlug: string 
             <Link
               key={lesson.slug}
               href={`/learning/${course.slug}/${lesson.slug}`}
-              className="group flex cursor-pointer items-center gap-4 rounded-2xl border border-ulo-line bg-white p-5 shadow-sm transition hover:border-ulo-gold"
+              className="group flex cursor-pointer items-center gap-4 rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm transition hover:border-ulo-gold"
             >
               <span
                 className={

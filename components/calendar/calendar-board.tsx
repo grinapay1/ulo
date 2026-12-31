@@ -295,7 +295,7 @@ function EventFormModal({
                         "min-h-9 cursor-pointer rounded-full border px-3 text-xs font-medium transition",
                         active
                           ? "border-ulo-gold bg-ulo-gold text-white"
-                          : "border-ulo-line bg-white text-ulo-ink/70 hover:border-ulo-gold/50",
+                          : "border-ulo-line bg-ulo-card text-ulo-ink/70 hover:border-ulo-gold/50",
                       )}
                     >
                       {WEEKDAY_SHORT[day]}
@@ -470,7 +470,7 @@ export function CalendarBoard({
         </div>
       </motion.div>
 
-      <section className="rounded-2xl border border-ulo-line bg-white p-3 shadow-sm sm:p-4">
+      <section className="rounded-2xl border border-ulo-line bg-ulo-card p-3 shadow-sm sm:p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1">
             <Button
@@ -526,7 +526,7 @@ export function CalendarBoard({
                 onClick={() => selectDay(key)}
                 className={cn(
                   "flex min-h-16 cursor-pointer flex-col items-stretch gap-1 rounded-lg p-1 text-left ring-1 ring-inset transition sm:min-h-20 sm:rounded-xl sm:p-1.5",
-                  inMonth ? "bg-white ring-ulo-line/70" : "bg-transparent opacity-40 ring-transparent",
+                  inMonth ? "bg-ulo-card ring-ulo-line/70" : "bg-transparent opacity-40 ring-transparent",
                   isSelected && "ring-2 ring-ulo-gold",
                   "active:scale-[0.98]",
                 )}
@@ -569,7 +569,7 @@ export function CalendarBoard({
       </section>
 
       <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-        <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm">
           <h2 className="font-heading text-lg font-semibold text-ulo-ink">
             {formatOccurrenceDate(selectedDay)}
           </h2>
@@ -587,7 +587,7 @@ export function CalendarBoard({
                   setDetail(occurrence);
                   setConfirmingDelete(false);
                 }}
-                className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-ulo-line bg-white px-3 py-3 text-left shadow-sm transition hover:border-ulo-gold/40 active:scale-[0.99]"
+                className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-ulo-line bg-ulo-card px-3 py-3 text-left shadow-sm transition hover:border-ulo-gold/40 active:scale-[0.99]"
               >
                 <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-ulo-gold" />
                 <span className="min-w-0 flex-1">
@@ -630,14 +630,14 @@ export function CalendarBoard({
               </Link>
             ))}
             {selectedOccurrences.length === 0 && selectedTasks.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-ulo-line bg-white/70 px-3 py-6 text-center text-sm text-ulo-ink/55">
+              <p className="rounded-xl border border-dashed border-ulo-line bg-ulo-card/70 px-3 py-6 text-center text-sm text-ulo-ink/55">
                 Pick another day, or check the upcoming list.
               </p>
             ) : null}
           </div>
         </section>
 
-        <section className="rounded-2xl border border-ulo-line bg-white p-4 shadow-sm">
+        <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-ulo-ink">
               <CalendarDays size={18} />

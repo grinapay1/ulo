@@ -200,7 +200,7 @@ export function PushSettings() {
   }
 
   return (
-    <section className="rounded-2xl border border-ulo-line bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm">
       <div className="flex items-center gap-2">
         <Bell size={18} className="text-ulo-gold" />
         <h2 className="font-heading text-lg font-semibold">Notifications on this device</h2>

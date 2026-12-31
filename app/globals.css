@@ -12,7 +12,13 @@
   --ulo-ink: #101828;
   --ulo-muted: #52607a;
   --ulo-gradient: linear-gradient(45deg, #071630 0%, #0a1f44 55%, #c9a227 130%);
-  --background: #f6f7fa;
+  /* Surface wash: card/panel surfaces (bg-ulo-card) carry a soft
+     greenish-gold tint instead of pure white — gold with a breath of the
+     old Ulo green. The page background (--background / ulo-mist) is warmed
+     a touch to sit with it. Navy, gold brand colours, buttons, inputs and
+     the sidebar keep their original colours. */
+  --ulo-surface: #f4f5dc;
+  --background: #f8f7ec;
   --foreground: #101828;
 }
 
@@ -27,9 +33,9 @@
   --color-ulo-navy-soft: #0a1a38;
   --color-ulo-ink: #101828;
   --color-ulo-muted: #52607a;
-  --color-ulo-mist: #f6f7fa;
+  --color-ulo-mist: #f8f7ec;
   --color-ulo-line: #e2e7f0;
-  --color-ulo-card: #ffffff;
+  --color-ulo-card: #f4f5dc;
   --font-sans: var(--font-inter);
   --font-heading: var(--font-poppins);
 }

@@ -7,9 +7,18 @@ with Next.js, Tailwind CSS, and Framer Motion.
 
 **Branding:** the Ulo logo (house/U mark + wordmark) keeps its original
 shape. Its colours are now Grina navy/gold — navy `#0A1F44` / `#071630` /
-`#0A1A38`, gold `#C9A227`, gold-soft `#F4E9C8`, background `#F6F7FA`,
+`#0A1A38`, gold `#C9A227`, gold-soft `#F4E9C8`, background `#F8F7EC`,
 ink `#101828` — replacing the old green palette throughout the app and in
 every logo file in `public/brand/`.
+
+**Surface tint:** card and panel surfaces are not pure white — they use
+the `bg-ulo-card` utility, a soft greenish-gold wash (`#F4F5DC`, gold with
+a breath of the old Ulo green) defined in one place in `app/globals.css`
+(`--ulo-surface` in `:root` and `--color-ulo-card` in the theme tokens).
+The page background (`--background` / `ulo-mist`) is warmed to `#F8F7EC`
+to sit with it. To change the wash, edit those values only. The navy
+sidebar, gold buttons, form inputs and the Daily call panel deliberately
+keep their original colours.
 
 ## Run locally
 
@@ -80,9 +89,10 @@ People screen says plainly that the invite was **not** sent.
 - Everyone gets an **HR page** (`/hr`) in the main nav. Leaders
   (admin/manager) see the full page: today's check-ins, who is online now,
   days present this week, recent logins (every successful sign-in is
-  recorded) and the Leave section below. Staff opening HR see **only the
-  Leave section** — no attendance, presence or login data is loaded for
-  them at all; the split is enforced on the server, not by hiding panels.
+  recorded) and the Leave and Learning sections below. Staff opening HR
+  see **only the Leave and Learning sections** — no attendance, presence
+  or login data is loaded for them at all; the split is enforced on the
+  server, not by hiding panels.
 
 ### Leave — requests and approvals
 
@@ -149,10 +159,15 @@ the storage helpers in `lib/attachments.ts` are the one place to change.
 
 ### Learning & Development Centre
 
-The **Learning** page is in the main navigation. Course and lesson
+Learning lives **inside HR**, side by side with Leave in a two-column
+grid — there is no separate Learning item in the main navigation, and
+`/learning` redirects to `/hr#learning`. Staff opening HR see only the
+Leave and Learning sections (their own leave and their own progress);
+leaders see the full HR page with the same grid. Course and lesson
 content lives as structured data in `lib/learning/courses.ts` — a new
-lesson is a data entry, not a new page — and is served at `/learning`,
-`/learning/[courseSlug]` and `/learning/[courseSlug]/[lessonSlug]`.
+lesson is a data entry, not a new page — and course/lesson pages are
+served at `/learning/[courseSlug]` and
+`/learning/[courseSlug]/[lessonSlug]`, linked from the HR section.
 Lessons render text, phrase cards, dialogues, steps, word lists and
 model posts, end with an optional instant-feedback quiz and a practice
 task, and a **Mark lesson complete** button records progress in the
