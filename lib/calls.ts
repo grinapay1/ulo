@@ -61,7 +61,6 @@ export async function createDailyCall(input: {
       privacy: "private",
       properties: {
         exp: expiresAt,
-        enable_prebuilt_ui: true,
       },
     }),
   }).catch(() => null);
