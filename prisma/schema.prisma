@@ -253,6 +253,15 @@ model CheckIn {
   @@index([date])
 }
 
+/// Server-side key/value settings that must never be exposed to clients —
+/// e.g. the Daily.co API key for team calls and one-time setup token hashes.
+/// Values in this table are read only by server code; no API returns them.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime
+}
+
 /// One row per successful sign-in, for the leaders-only HR history.
 model LoginEvent {
   id        String   @id

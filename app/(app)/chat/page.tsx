@@ -14,7 +14,7 @@ async function ChatContent() {
       people={people}
       initialChannelId={initialChannelId}
       initialMessages={initialMessages}
-      callsEnabled={callsConfigured()}
+      callsEnabled={await callsConfigured()}
     />
   );
 }

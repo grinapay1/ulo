@@ -120,22 +120,34 @@ email address for each.
 Billing per company is not built yet — the company separation above is
 the foundation it will sit on.
 
-### Team calls (free, via Cloudflare RealtimeKit)
+### Team calls (via Daily.co)
 
-Chat has a **Start call** button. Calls use Cloudflare RealtimeKit
-(managed WebRTC — see `docs/plans/chat-and-voice.md`), which includes
-10,000 free participant-minutes a month, so team calls are effectively
-free at small-team scale. Until the provider is connected, the button
-plainly says calls are not connected and the API returns `503` — nothing
-is faked.
+Chat has a **Start call** button. Calls use Daily.co (managed WebRTC —
+see `docs/plans/chat-and-voice.md`). Daily includes **10,000 free
+participant-minutes a month**, then pay-as-you-go per participant-minute,
+so team calls are effectively free at small-team scale. Until the
+provider is connected, the button plainly says calls are not connected
+and the API returns `503` — nothing is faked.
 
-**The one step to enable free calls:**
+When connected, starting a call creates a private Daily room (Prebuilt
+UI, ~2 hours) plus a meeting token for the signed-in user, and the chat
+embeds the call in a panel. The Daily API key never reaches a browser:
+the API returns only the short-lived room URL + token.
 
-1. Create a free Cloudflare account, enable **RealtimeKit**, and create an app.
-2. Set `REALTIMEKIT_APP_ID` and `REALTIMEKIT_API_KEY` in the **server
-   environment only** (`.env.local` locally, the host's env in production).
-   Never put these keys in code, in the repo, or in chat.
-3. Restart Ulo. The Start call button then creates real call rooms.
+**How the Daily key is set (server-side only):**
+
+- Preferred: the **one-time setup page** at `/setup/daily-key`. At deploy
+  time a one-time token is generated on the server and only its SHA-256
+  hash is stored (24h expiry, single use). Whoever holds the setup link
+  pastes the Daily API key (Daily dashboard → Developers → API keys)
+  into that page once; the key is saved to the server-side settings
+  store, the token is burned, and the page is gone (404) afterwards.
+  The key is never rendered or returned by any API after saving.
+- Fallback: set `DAILY_API_KEY` (and optionally `DAILY_DOMAIN`,
+  default `grina.daily.co`) in the **server environment only**
+  (`.env.local` locally, the host's env in production) and restart Ulo.
+
+Never put the key in code, in the repo, or in chat.
 
 These are in-app internet calls, not phone-number (PSTN) dial-in.
 
