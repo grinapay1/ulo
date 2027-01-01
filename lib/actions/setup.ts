@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { dailySetupStillValid, saveDailyKeyFromSetup } from "@/lib/calls";
 import type { AuthFormState } from "@/lib/actions/auth";
+import { loc } from "@/lib/i18n/server";
 
 const dailyKeySchema = z.object({
   token: z.string().min(1),
@@ -27,7 +28,7 @@ export async function saveDailyKeyAction(
     apiKey: String(formData.get("apiKey") ?? ""),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the key and try again." };
+    return { error: await loc(parsed.error.issues[0]?.message ?? "Check the key and try again.") };
   }
 
   if (!(await dailySetupStillValid(parsed.data.token))) {

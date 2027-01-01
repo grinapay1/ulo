@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCourse, getLesson } from "@/lib/learning/courses";
 import { markLessonComplete } from "@/lib/learning/store";
 import { requireSessionUser } from "@/lib/session";
+import { loc } from "@/lib/i18n/server";
 
 export type LearningActionResult = { ok: true; message: string } | { ok: false; error: string };
 
@@ -18,7 +19,7 @@ export async function markLessonCompleteAction(
   const course = getCourse(courseSlug);
   const lesson = course ? getLesson(course, lessonSlug) : undefined;
   if (!course || !lesson) {
-    return { ok: false, error: "That lesson was not found." };
+    return { ok: false, error: await loc("That lesson was not found.") };
   }
 
   await markLessonComplete(session.id, courseSlug, lessonSlug);
@@ -27,5 +28,5 @@ export async function markLessonCompleteAction(
   revalidatePath("/hr");
   revalidatePath(`/learning/${courseSlug}`);
   revalidatePath(`/learning/${courseSlug}/${lessonSlug}`);
-  return { ok: true, message: "Lesson complete. Well done!" };
+  return { ok: true, message: await loc("Lesson complete. Well done!") };
 }

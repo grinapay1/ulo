@@ -1,5 +1,6 @@
 import { Check, Lightbulb, PenLine, X } from "lucide-react";
 import type { LessonSection } from "@/lib/learning/courses";
+import { getI18n } from "@/lib/i18n/server";
 
 /** Renders URLs inside lesson text as real links. */
 function RichText({ text }: { text: string }) {
@@ -29,7 +30,13 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   return <h2 className="font-heading text-xl font-semibold text-ulo-navy-deep">{children}</h2>;
 }
 
-export function LessonSections({ sections }: { sections: LessonSection[] }) {
+/**
+ * Lesson BODY content (headings, phrases, dialogues, steps, model posts,
+ * explanations) stays in its authored language — only the fixed UI chrome
+ * (the "Words we use / avoid" panel labels) is translated.
+ */
+export async function LessonSections({ sections }: { sections: LessonSection[] }) {
+  const { t } = await getI18n();
   return (
     <div className="space-y-4">
       {sections.map((section, index) => {
@@ -144,7 +151,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
                 {section.intro ? <p className="mt-2 text-sm leading-6 text-ulo-ink/65">{section.intro}</p> : null}
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-ulo-gold/40 bg-ulo-gold-soft/50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ulo-navy-deep">Words we use</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ulo-navy-deep">{t.learning.wordsUse}</p>
                     <ul className="mt-2.5 space-y-1.5">
                       {section.use.map((word) => (
                         <li key={word} className="flex items-center gap-2 text-sm text-ulo-ink/80">
@@ -155,7 +162,7 @@ export function LessonSections({ sections }: { sections: LessonSection[] }) {
                     </ul>
                   </div>
                   <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-red-700">Words we avoid</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-red-700">{t.learning.wordsAvoid}</p>
                     <ul className="mt-2.5 space-y-1.5">
                       {section.avoid.map((word) => (
                         <li key={word} className="flex items-center gap-2 text-sm text-ulo-ink/80">

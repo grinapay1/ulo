@@ -25,6 +25,36 @@ it. To change the treatment, edit those values only. The navy sidebar,
 gold buttons, form inputs and the Daily call panel deliberately keep
 their original colours.
 
+**Dark mode:** a Light/Dark toggle (sidebar, mobile drawer, login page)
+switches the whole app. The choice persists per device in a `ulo-theme`
+cookie + `localStorage` (default light); the root layout renders the
+`dark` class server-side from the cookie and an inline pre-paint script
+keeps it flash-free. All colours flow through the `--ulo-*` tokens in
+`app/globals.css` — under `.dark` the tokens flip to a deep-navy palette
+(`--background` `#060D1F`, ink `#F5F1E3`, card fallback `#131F3A`) and
+`.dark .bg-ulo-card` swaps the satin gradient for a dark version (deep
+navy base, wine feather, subtle gold-green sheen). To retune dark mode,
+edit those token values only.
+
+**Languages (English / Français):** an EN | FR switcher (same places as
+the theme toggle, plus Profile) re-renders the whole app in the chosen
+language. The choice persists per device in a 1-year `ulo-lang` cookie
+(default `en`). All interface text lives in typed dictionaries under
+`lib/i18n/strings/` (one file per area; `fr` is typed against `en`, so a
+missing French string is a type error), merged in
+`lib/i18n/dictionaries.ts`. Client components use `useI18n()` from
+`lib/i18n/client.tsx`; server components use `getI18n()` from
+`lib/i18n/server.ts`. Server-action and API error/success messages are
+localized separately: they are written in English and passed through
+`loc()` (`lib/i18n/server.ts`), which looks the string up in
+`lib/i18n/action-strings.ts` when the caller's cookie is French. Dates
+and times go through `lib/i18n/format.ts` (date-fns + Intl with
+`fr-FR` / `en-GB`). Learning *lesson body* content stays in its
+authored language (only course/lesson titles and UI chrome translate),
+and user-generated content (messages, task titles, announcements) is
+never translated. Push notifications sent to *other* users are composed
+server-side without a per-recipient locale and stay in English.
+
 ## Run locally
 
 PostgreSQL holds staff accounts, tasks, and comments.

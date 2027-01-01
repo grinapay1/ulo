@@ -3,12 +3,27 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, Award, CheckCircle2, GraduationCap, Lock, Sparkles } from "lucide-react";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { countCompleted, getCourse, lessonKey } from "@/lib/learning/courses";
+import {
+  countCompleted,
+  courseCategory,
+  courseDescription,
+  courseLevel,
+  courseTagline,
+  courseTitle,
+  getCourse,
+  lessonKey,
+  lessonTitle,
+  upcomingTitle,
+} from "@/lib/learning/courses";
 import { getCompletedLessonKeys } from "@/lib/learning/store";
+import { fill } from "@/lib/i18n/dictionaries";
+import { getI18n } from "@/lib/i18n/server";
 import { requirePageUser } from "@/lib/queries";
 
 async function CourseContent({ params }: { params: Promise<{ courseSlug: string }> }) {
   const user = await requirePageUser();
+  const { t, locale } = await getI18n();
+  const s = t.learning;
   const { courseSlug } = await params;
   const course = getCourse(courseSlug);
   if (!course) notFound();
@@ -17,12 +32,13 @@ async function CourseContent({ params }: { params: Promise<{ courseSlug: string 
   const done = countCompleted(course, completed);
   const total = course.lessons.length;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+  const level = courseLevel(course, locale);
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:space-y-6 sm:p-6 lg:p-8">
       <Link href="/hr#learning" className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-ulo-gold">
         <ArrowLeft size={16} />
-        All courses
+        {s.allCourses}
       </Link>
 
       <div className="rounded-3xl bg-ulo-navy-deep p-6 text-white sm:p-8">
@@ -30,27 +46,25 @@ async function CourseContent({ params }: { params: Promise<{ courseSlug: string 
           {course.bonus ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-ulo-gold px-2.5 py-0.5 text-xs font-bold text-white">
               <Sparkles size={12} />
-              BONUS COURSE
+              {s.bonusCourse}
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/80">
             <GraduationCap size={13} />
-            {course.category}
+            {courseCategory(course, locale)}
           </span>
-          {course.level ? (
+          {level ? (
             <span className="inline-flex rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/80">
-              {course.level}
+              {level}
             </span>
           ) : null}
         </div>
-        <h1 className="mt-3 font-heading text-2xl font-semibold sm:text-3xl">{course.title}</h1>
-        <p className="mt-1 text-sm font-medium text-ulo-gold-light">{course.tagline}</p>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">{course.description}</p>
+        <h1 className="mt-3 font-heading text-2xl font-semibold sm:text-3xl">{courseTitle(course, locale)}</h1>
+        <p className="mt-1 text-sm font-medium text-ulo-gold-light">{courseTagline(course, locale)}</p>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">{courseDescription(course, locale)}</p>
         <div className="mt-5 max-w-md">
           <div className="flex items-center justify-between text-xs font-medium text-white/70">
-            <span>
-              {done} of {total} lessons done
-            </span>
+            <span>{fill(s.lessonsDone, { done, total })}</span>
             <span>{percent}%</span>
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/15">
@@ -60,7 +74,7 @@ async function CourseContent({ params }: { params: Promise<{ courseSlug: string 
         {done === total && total > 0 ? (
           <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ulo-gold px-3 py-1 text-xs font-bold text-white">
             <Award size={14} />
-            Course completed — well done!
+            {s.courseCompleted}
           </p>
         ) : null}
       </div>
@@ -85,11 +99,11 @@ async function CourseContent({ params }: { params: Promise<{ courseSlug: string 
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-heading text-base font-semibold text-ulo-navy-deep sm:text-lg">
-                  Lesson {index + 1} — {lesson.title}
+                  {fill(s.lessonNumber, { n: index + 1 })} — {lessonTitle(lesson, locale)}
                 </span>
                 <span className="mt-0.5 block text-sm leading-6 text-ulo-ink/60">{lesson.intro}</span>
                 <span className="mt-1 block text-xs font-medium text-ulo-ink/50">
-                  {isDone ? "Completed" : lesson.quiz ? "Lesson + quiz" : "Lesson"}
+                  {isDone ? s.lessonCompletedLabel : lesson.quiz ? s.lessonWithQuiz : s.lessonOnly}
                 </span>
               </span>
               <ArrowRight size={18} className="shrink-0 text-ulo-gold transition group-hover:translate-x-0.5" />
@@ -107,11 +121,11 @@ async function CourseContent({ params }: { params: Promise<{ courseSlug: string 
               <Lock size={18} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-heading text-base font-semibold text-ulo-ink/50">{upcoming.title}</span>
+              <span className="block font-heading text-base font-semibold text-ulo-ink/50">{upcomingTitle(upcoming, locale)}</span>
               {upcoming.note ? <span className="mt-0.5 block text-xs font-medium text-ulo-ink/45">{upcoming.note}</span> : null}
             </span>
             <span className="shrink-0 rounded-full bg-ulo-line/70 px-2.5 py-0.5 text-xs font-medium text-ulo-muted">
-              Coming next
+              {s.comingNext}
             </span>
           </div>
         ))}

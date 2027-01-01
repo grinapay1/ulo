@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { canManageUsers, roleLabel } from "@/lib/authz";
-import { permissionLabel } from "@/lib/permissions";
+import { canManageUsers } from "@/lib/authz";
+import { getI18n } from "@/lib/i18n/server";
 import { getDirectory, getTasksBundle, requirePageUser } from "@/lib/queries";
 
 async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
+  const { t } = await getI18n();
   const viewer = await requirePageUser();
   const { id } = await params;
   const [people, { tasks }] = await Promise.all([getDirectory(), getTasksBundle()]);
@@ -23,7 +24,7 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-gold">
-        Back to staffs
+        {t.people.detail.backToStaff}
       </Link>
       <section className="rounded-2xl border border-ulo-line bg-ulo-card p-6 shadow-sm">
         <div className="flex items-start gap-4">
@@ -31,15 +32,17 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
           <div>
             <h1 className="font-heading text-3xl font-semibold">{person.name}</h1>
             <p className="mt-1 text-sm text-ulo-ink/65">
-              {person.title} · {person.department}
+              {person.title} ·{" "}
+              {t.people.departments[person.department.toLowerCase() as keyof typeof t.people.departments] ??
+                person.department}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Badge>{roleLabel(person.role)}</Badge>
-              <Badge tone={person.status === "disabled" ? "red" : "gold"}>{person.status}</Badge>
+              <Badge>{t.common.roles[person.role]}</Badge>
+              <Badge tone={person.status === "disabled" ? "red" : "gold"}>{t.people.status[person.status]}</Badge>
               {showPermissions
                 ? person.permissions.map((permission) => (
                     <Badge key={permission} tone="blue">
-                      {permissionLabel(permission)}
+                      {t.people.permissions[permission].label}
                     </Badge>
                   ))
                 : null}
@@ -48,24 +51,24 @@ async function PersonContent({ params }: { params: Promise<{ id: string }> }) {
         </div>
         <dl className="mt-6 grid gap-3 sm:grid-cols-2">
           <div>
-            <dt className="text-xs uppercase tracking-wide text-ulo-ink/45">Work email</dt>
+            <dt className="text-xs uppercase tracking-wide text-ulo-ink/45">{t.people.detail.workEmail}</dt>
             <dd className="text-sm">{person.email}</dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wide text-ulo-ink/45">Phone</dt>
-            <dd className="text-sm">{person.phone || "No phone on file"}</dd>
+            <dt className="text-xs uppercase tracking-wide text-ulo-ink/45">{t.people.detail.phone}</dt>
+            <dd className="text-sm">{person.phone || t.people.noPhone}</dd>
           </div>
         </dl>
       </section>
       <section className="rounded-2xl border border-ulo-line bg-ulo-card p-6 shadow-sm">
-        <h2 className="font-heading text-lg font-semibold">Assigned work</h2>
+        <h2 className="font-heading text-lg font-semibold">{t.people.detail.assignedWork}</h2>
         <div className="mt-3 space-y-2">
-          {assigned.length === 0 ? <p className="text-sm text-ulo-ink/60">No tasks assigned.</p> : null}
+          {assigned.length === 0 ? <p className="text-sm text-ulo-ink/60">{t.people.detail.noTasksAssigned}</p> : null}
           {assigned.map((task) => (
             <div key={task.id} className="rounded-xl border border-ulo-line px-3 py-2">
               <p className="text-sm font-medium">{task.title}</p>
               <p className="text-xs text-ulo-ink/55">
-                {task.status.replace("_", " ")} · {task.priority}
+                {t.people.detail.taskStatus[task.status]} · {t.people.detail.taskPriority[task.priority]}
               </p>
             </div>
           ))}

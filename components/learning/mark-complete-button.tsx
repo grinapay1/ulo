@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { markLessonCompleteAction } from "@/lib/actions/learning";
+import { useI18n } from "@/lib/i18n/client";
 
 export function MarkCompleteButton({
   courseSlug,
@@ -17,13 +18,14 @@ export function MarkCompleteButton({
   completed: boolean;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [pending, setPending] = useState(false);
 
   if (completed) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-2xl border border-ulo-gold/50 bg-ulo-gold-soft/60 px-4 py-4 text-sm font-semibold text-ulo-navy-deep">
         <CheckCircle2 size={19} className="text-ulo-gold" />
-        Lesson completed — well done!
+        {t.learning.lessonCompletedBanner}
       </div>
     );
   }
@@ -46,7 +48,7 @@ export function MarkCompleteButton({
   return (
     <Button type="button" className="min-h-12 w-full text-base" disabled={pending} onClick={() => void markComplete()}>
       <CheckCircle2 size={19} />
-      {pending ? "Saving…" : "Mark lesson complete"}
+      {pending ? t.learning.saving : t.learning.markComplete}
     </Button>
   );
 }

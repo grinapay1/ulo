@@ -20,6 +20,8 @@ import {
   updateUserRecord,
 } from "@/lib/store";
 
+import { loc } from "@/lib/i18n/server";
+
 export type AuthFormState = {
   error?: string;
   success?: string;
@@ -49,7 +51,7 @@ export async function loginAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check your details and try again." };
+    return { error: await loc(parsed.error.issues[0]?.message ?? "Check your details and try again.") };
   }
 
   const email = parsed.data.email.toLowerCase();
@@ -57,18 +59,18 @@ export async function loginAction(
   const limited = checkRateLimit(rateKey, { limit: 5, windowMs: 15 * 60 * 1000 });
   if (!limited.ok) {
     return {
-      error: `Too many sign-in attempts. Try again in ${limited.retryAfterSeconds} seconds.`,
+      error: await loc("Too many sign-in attempts. Try again in {seconds} seconds.", { seconds: limited.retryAfterSeconds ?? 60 }),
     };
   }
 
   const user = await getUserByEmail(email);
 
   if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
-    return { error: "Those sign-in details do not match a staff account." };
+    return { error: await loc("Those sign-in details do not match a staff account.") };
   }
 
   if (user.status === "disabled") {
-    return { error: "This account is disabled. Ask an admin for help." };
+    return { error: await loc("This account is disabled. Ask an admin for help.") };
   }
 
   resetRateLimit(rateKey);
@@ -89,7 +91,7 @@ export async function requestPasswordResetAction(
 ): Promise<AuthFormState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email || !email.includes("@")) {
-    return { error: "Enter the work email for your account." };
+    return { error: await loc("Enter the work email for your account.") };
   }
 
   return {
@@ -118,7 +120,7 @@ export async function setPasswordAction(
     confirmPassword: String(formData.get("confirmPassword") ?? ""),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the password fields." };
+    return { error: await loc(parsed.error.issues[0]?.message ?? "Check the password fields.") };
   }
 
   const user = await getUserByInviteTokenHash(hashInviteToken(parsed.data.token));
@@ -165,12 +167,12 @@ export async function changePasswordAction(
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the password fields." };
+    return { error: await loc(parsed.error.issues[0]?.message ?? "Check the password fields.") };
   }
 
   const user = await getUserById(session.id);
   if (!user || !(await verifyPassword(parsed.data.currentPassword, user.passwordHash))) {
-    return { error: "Your current password is incorrect." };
+    return { error: await loc("Your current password is incorrect.") };
   }
 
   const passwordHash = await hashPassword(parsed.data.newPassword);

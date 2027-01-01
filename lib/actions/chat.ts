@@ -12,6 +12,7 @@ import {
 import { notifyChatChannelRecord, notifyChatChannelRemoved, notifyChatMessage } from "@/lib/chat-notify";
 import { requireSessionUser } from "@/lib/session";
 import type { ChatChannelRecord, ChatMessageRecord } from "@/lib/types";
+import { loc } from "@/lib/i18n/server";
 
 export type ChatActionResult =
   | { ok: true; message: ChatMessageRecord }
@@ -57,11 +58,11 @@ export async function sendChatMessageAction(input: {
   const session = await requireSessionUser();
   const parsed = messageSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check your message." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check your message.") };
   }
 
   const allowed = await canAccessChatChannel(parsed.data.channelId, session.id);
-  if (!allowed) return { ok: false, error: "You do not have access to that conversation." };
+  if (!allowed) return { ok: false, error: await loc("You do not have access to that conversation.") };
 
   const message = await createChatMessage({
     channelId: parsed.data.channelId,
@@ -76,7 +77,7 @@ export async function openDmAction(input: { userId: string }): Promise<ChatChann
   const session = await requireSessionUser();
   const parsed = dmSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Pick someone to message." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Pick someone to message.") };
   }
 
   try {
@@ -87,7 +88,7 @@ export async function openDmAction(input: { userId: string }): Promise<ChatChann
     await notifyChatChannelRecord(channel);
     return { ok: true, channel };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not open that DM." };
+    return { ok: false, error: await loc(error instanceof Error ? error.message : "Could not open that DM.") };
   }
 }
 
@@ -99,7 +100,7 @@ export async function createRoomAction(input: {
   const session = await requireSessionUser();
   const parsed = roomSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the room details." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the room details.") };
   }
 
   try {
@@ -112,7 +113,7 @@ export async function createRoomAction(input: {
     await notifyChatChannelRecord(channel);
     return { ok: true, channel };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not create that room." };
+    return { ok: false, error: await loc(error instanceof Error ? error.message : "Could not create that room.") };
   }
 }
 
@@ -123,7 +124,7 @@ export async function addRoomMembersAction(input: {
   const session = await requireSessionUser();
   const parsed = membersSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Pick people to add." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Pick people to add.") };
   }
 
   try {
@@ -135,7 +136,7 @@ export async function addRoomMembersAction(input: {
     await notifyChatChannelRecord(channel);
     return { ok: true, channel };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not add people." };
+    return { ok: false, error: await loc(error instanceof Error ? error.message : "Could not add people.") };
   }
 }
 
@@ -146,7 +147,7 @@ export async function removeRoomMemberAction(input: {
   const session = await requireSessionUser();
   const parsed = removeMemberSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Could not update members." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Could not update members.") };
   }
 
   try {
@@ -159,6 +160,6 @@ export async function removeRoomMemberAction(input: {
     if (channel) await notifyChatChannelRecord(channel);
     return { ok: true, channel };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not update members." };
+    return { ok: false, error: await loc(error instanceof Error ? error.message : "Could not update members.") };
   }
 }

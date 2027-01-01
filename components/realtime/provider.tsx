@@ -12,6 +12,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n/client";
 import type { AnnouncementRecord, ChatChannelRecord, ChatMessageRecord, SessionUser } from "@/lib/types";
 
 export type AnnouncementRealtimeEvent =
@@ -88,6 +89,9 @@ export function RealtimeProvider({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { t } = useI18n();
+  const tRef = useRef(t.common.realtime);
+  tRef.current = t.common.realtime;
   const pathnameRef = useRef(pathname);
   const activeChatChannelRef = useRef<string | null>(null);
   const listenersRef = useRef(new Set<RealtimeListener>());
@@ -153,9 +157,9 @@ export function RealtimeProvider({
 
     setAnnouncementUnread((count) => count + 1);
     toast.message(event.announcement.title, {
-      description: "New announcement",
+      description: tRef.current.newAnnouncement,
       action: {
-        label: "Open",
+        label: tRef.current.open,
         onClick: () => {
           window.location.assign("/announcements");
         },
@@ -192,10 +196,10 @@ export function RealtimeProvider({
     }));
 
     if (!onChatPage || !viewingChannel) {
-      toast.message("New message", {
+      toast.message(tRef.current.newMessage, {
         description: previewMessage(message.body),
         action: {
-          label: "Open chat",
+          label: tRef.current.openChat,
           onClick: () => {
             window.location.assign(`/chat?channel=${encodeURIComponent(message.channelId)}`);
           },

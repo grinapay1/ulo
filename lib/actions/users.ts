@@ -23,6 +23,7 @@ import {
 } from "@/lib/store";
 import { USER_ROLES, USER_STATUSES, type Role, type UserStatus } from "@/lib/types";
 import { validateUserMutation } from "@/lib/user-policy";
+import { loc } from "@/lib/i18n/server";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -57,7 +58,7 @@ export async function createUserAction(input: {
 }): Promise<ActionResult> {
   const session = await requireSessionUser();
   if (!canManageUsers(session)) {
-    return { ok: false, error: "Only staff with permission can add people." };
+    return { ok: false, error: await loc("Only staff with permission can add people.") };
   }
 
   const parsed = userSchema.safeParse({
@@ -66,15 +67,15 @@ export async function createUserAction(input: {
     password: input.password,
   });
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the form.") };
   }
   if (input.password && input.password.length < 8) {
-    return { ok: false, error: "A temporary password needs at least 8 characters." };
+    return { ok: false, error: await loc("A temporary password needs at least 8 characters.") };
   }
 
   const email = parsed.data.email.toLowerCase();
   if (await getUserByEmail(email)) {
-    return { ok: false, error: "A staff account already uses that email." };
+    return { ok: false, error: await loc("A staff account already uses that email.") };
   }
 
   // The invite email is the primary path in: the new person sets their own
@@ -131,15 +132,15 @@ export async function createUserAction(input: {
 export async function resendInviteAction(id: string): Promise<ActionResult> {
   const session = await requireSessionUser();
   if (!canManageUsers(session)) {
-    return { ok: false, error: "Only staff with permission can send invites." };
+    return { ok: false, error: await loc("Only staff with permission can send invites.") };
   }
 
   const target = await getUserById(id);
   if (!target || target.companyId !== session.companyId) {
-    return { ok: false, error: "That staff account was not found." };
+    return { ok: false, error: await loc("That staff account was not found.") };
   }
   if (target.status === "disabled") {
-    return { ok: false, error: "That account is disabled. Enable it before sending an invite." };
+    return { ok: false, error: await loc("That account is disabled. Enable it before sending an invite.") };
   }
 
   const invite = createInviteToken();
@@ -178,12 +179,12 @@ export async function updateUserAction(input: {
 }): Promise<ActionResult> {
   const session = await requireSessionUser();
   if (!canManageUsers(session)) {
-    return { ok: false, error: "Only staff with permission can edit accounts." };
+    return { ok: false, error: await loc("Only staff with permission can edit accounts.") };
   }
 
   const parsed = userSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the form.") };
   }
 
   const email = parsed.data.email.toLowerCase();
@@ -194,10 +195,10 @@ export async function updateUserAction(input: {
   ]);
   // Company isolation: admins only manage accounts in their own company.
   if (!target || target.companyId !== session.companyId) {
-    return { ok: false, error: "That staff account was not found." };
+    return { ok: false, error: await loc("That staff account was not found.") };
   }
   if (emailOwner && emailOwner.id !== input.id) {
-    return { ok: false, error: "A staff account already uses that email." };
+    return { ok: false, error: await loc("A staff account already uses that email.") };
   }
 
   const permissions = parsed.data.permissions
@@ -225,21 +226,21 @@ export async function updateUserAction(input: {
   });
 
   revalidatePeople();
-  return { ok: true, message: "Staff account updated." };
+  return { ok: true, message: await loc("Staff account updated.") };
 }
 
 export async function resetUserPasswordAction(id: string, password: string): Promise<ActionResult> {
   const session = await requireSessionUser();
   if (!canManageUsers(session)) {
-    return { ok: false, error: "Only staff with permission can reset passwords." };
+    return { ok: false, error: await loc("Only staff with permission can reset passwords.") };
   }
   if (password.length < 8) {
-    return { ok: false, error: "Use at least 8 characters." };
+    return { ok: false, error: await loc("Use at least 8 characters.") };
   }
 
   const target = await getUserById(id);
   if (!target || target.companyId !== session.companyId) {
-    return { ok: false, error: "That staff account was not found." };
+    return { ok: false, error: await loc("That staff account was not found.") };
   }
 
   const passwordHash = await hashPassword(password);
@@ -250,7 +251,7 @@ export async function resetUserPasswordAction(id: string, password: string): Pro
   });
 
   revalidatePeople();
-  return { ok: true, message: "Password reset." };
+  return { ok: true, message: await loc("Password reset.") };
 }
 
 export async function updateProfileAction(input: {
@@ -261,11 +262,11 @@ export async function updateProfileAction(input: {
   const session = await requireSessionUser();
   const name = input.name.trim();
   const title = input.title.trim();
-  if (name.length < 2) return { ok: false, error: "Enter your full name." };
-  if (title.length < 2) return { ok: false, error: "Enter your job title." };
+  if (name.length < 2) return { ok: false, error: await loc("Enter your full name.") };
+  if (title.length < 2) return { ok: false, error: await loc("Enter your job title.") };
 
   const target = await getUserById(session.id);
-  if (!target) return { ok: false, error: "Your account was not found." };
+  if (!target) return { ok: false, error: await loc("Your account was not found.") };
 
   await updateUserRecord(session.id, {
     name,
@@ -275,21 +276,21 @@ export async function updateProfileAction(input: {
   });
 
   revalidatePeople();
-  return { ok: true, message: "Profile updated." };
+  return { ok: true, message: await loc("Profile updated.") };
 }
 
 export async function setUserStatusAction(id: string, status: UserStatus): Promise<ActionResult> {
   const session = await requireSessionUser();
   if (!canManageUsers(session)) {
-    return { ok: false, error: "Only staff with permission can change account status." };
+    return { ok: false, error: await loc("Only staff with permission can change account status.") };
   }
   if (!USER_STATUSES.includes(status)) {
-    return { ok: false, error: "Choose a valid status." };
+    return { ok: false, error: await loc("Choose a valid status.") };
   }
 
   const [target, users] = await Promise.all([getUserById(id), listUsers(session.companyId)]);
   if (!target || target.companyId !== session.companyId) {
-    return { ok: false, error: "That staff account was not found." };
+    return { ok: false, error: await loc("That staff account was not found.") };
   }
 
   const policy = validateUserMutation({

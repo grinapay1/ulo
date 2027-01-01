@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { joinGuestCall } from "@/lib/calls";
+import { loc } from "@/lib/i18n/server";
 
 /**
  * Public guest join for Ulo meeting links (POST /api/public/call-join).
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
   const parsed = joinSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Please provide the meeting link token and your name (1–60 characters)." },
+      { error: await loc("Please provide the meeting link token and your name (1–60 characters).") },
       { status: 400 },
     );
   }
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (rateLimited(`${ip}:${parsed.data.token}`)) {
     return Response.json(
-      { error: "Too many join attempts. Please wait a few minutes and try again." },
+      { error: await loc("Too many join attempts. Please wait a few minutes and try again.") },
       { status: 429 },
     );
   }
@@ -62,19 +63,19 @@ export async function POST(request: Request) {
   });
   if (result.status === "inactive") {
     return Response.json(
-      { error: "This meeting link is no longer active.", inactive: true },
+      { error: await loc("This meeting link is no longer active."), inactive: true },
       { status: 410 },
     );
   }
   if (result.status === "unconfigured") {
     return Response.json(
-      { error: "Team calls are not connected yet.", configured: false },
+      { error: await loc("Team calls are not connected yet."), configured: false },
       { status: 503 },
     );
   }
   if (result.status !== "ok") {
     return Response.json(
-      { error: "The call provider could not admit you to the meeting. Please try again." },
+      { error: await loc("The call provider could not admit you to the meeting. Please try again.") },
       { status: 502 },
     );
   }

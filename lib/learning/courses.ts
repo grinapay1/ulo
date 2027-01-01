@@ -7,6 +7,8 @@
  * non-native English speakers, and the French course teaches beginners.
  */
 
+import type { Locale } from "@/lib/i18n/dictionaries";
+
 export type PhraseItem = {
   term: string;
   meaning: string;
@@ -47,6 +49,8 @@ export type QuizQuestion = {
 export type Lesson = {
   slug: string;
   title: string;
+  /** French display title for the lesson list / page header. Body stays as authored. */
+  titleFr: string;
   intro: string;
   sections: LessonSection[];
   quiz?: QuizQuestion[];
@@ -54,16 +58,23 @@ export type Lesson = {
 
 export type UpcomingLesson = {
   title: string;
+  titleFr: string;
   note?: string;
 };
 
 export type Course = {
   slug: string;
   title: string;
+  /** French display fields for the catalogue (cards, course page header). */
+  titleFr: string;
   tagline: string;
+  taglineFr: string;
   description: string;
+  descriptionFr: string;
   category: string;
+  categoryFr: string;
   level?: string;
+  levelFr?: string;
   bonus?: boolean;
   lessons: Lesson[];
   upcomingLessons: UpcomingLesson[];
@@ -73,16 +84,23 @@ export const courses: Course[] = [
   {
     slug: "french-a1-communication",
     title: "Basic Communication in French",
+    titleFr: "Communication de base en français",
     tagline: "Speak your first real French at work.",
+    taglineFr: "Dites vos premiers vrais mots de français au travail.",
     description:
       "A bonus course for every member of staff. Greet people, introduce yourself, be polite, and handle simple everyday moments — a little at a time. Taught in English, made for complete beginners.",
+    descriptionFr:
+      "Un cours bonus pour chaque membre du personnel. Saluez les gens, présentez-vous, soyez poli et gérez les petits moments du quotidien — petit à petit. Enseigné en anglais, conçu pour les débutants complets.",
     category: "Language learning",
+    categoryFr: "Apprentissage des langues",
     level: "A1 · Beginner",
+    levelFr: "A1 · Débutant",
     bonus: true,
     lessons: [
       {
         slug: "greetings-and-introductions",
         title: "Bonjour ! Greetings & Introductions",
+        titleFr: "Bonjour ! Salutations et présentations",
         intro:
           "Your first French lesson: how to say hello properly, introduce yourself, and be polite — the words you will use every single day in France.",
         sections: [
@@ -228,22 +246,28 @@ export const courses: Course[] = [
       },
     ],
     upcomingLessons: [
-      { title: "Numbers, days & time", note: "Lesson 2 · coming next" },
-      { title: "At the café & small talk", note: "Lesson 3 · coming next" },
-      { title: "Polite requests & emails", note: "Lesson 4 · coming next" },
+      { title: "Numbers, days & time", titleFr: "Les nombres, les jours et l'heure", note: "Lesson 2 · coming next" },
+      { title: "At the café & small talk", titleFr: "Au café et conversations légères", note: "Lesson 3 · coming next" },
+      { title: "Polite requests & emails", titleFr: "Demandes polies et e-mails", note: "Lesson 4 · coming next" },
     ],
   },
   {
     slug: "intro-to-grina-platforms",
     title: "Introduction to the Grina Platforms",
+    titleFr: "Introduction aux plateformes Grina",
     tagline: "Know the story. Tell it well.",
+    taglineFr: "Connaissez notre histoire. Racontez-la bien.",
     description:
       "How Grina, GrinaPay, Grina AI and Ulo work — and how to tell our story on social media, the Grina way. For every member of staff.",
+    descriptionFr:
+      "Comment Grina, GrinaPay, Grina AI et Ulo fonctionnent — et comment raconter notre histoire sur les réseaux sociaux, à la manière Grina. Pour chaque membre du personnel.",
     category: "Company know-how",
+    categoryFr: "Connaissance de l'entreprise",
     lessons: [
       {
         slug: "the-grina-story",
         title: "The Grina Story",
+        titleFr: "L'histoire de Grina",
         intro: "Who we are, what we are building, and the heart behind all of it.",
         sections: [
           {
@@ -274,6 +298,7 @@ export const courses: Course[] = [
       {
         slug: "grinapay-guarantors-and-african-banks",
         title: "GrinaPay: Guarantors & African Banks",
+        titleFr: "GrinaPay : garants et banques africaines",
         intro: "What GrinaPay is, how it works in three simple steps, and what we never say in public.",
         sections: [
           {
@@ -315,6 +340,7 @@ export const courses: Course[] = [
       {
         slug: "grina-ai-and-ulo",
         title: "Grina AI & Ulo",
+        titleFr: "Grina AI et Ulo",
         intro: "Our energy platform, and the team home you are standing in right now.",
         sections: [
           {
@@ -342,6 +368,7 @@ export const courses: Course[] = [
       {
         slug: "telling-the-story-on-social-media",
         title: "Telling the Story on Social Media",
+        titleFr: "Raconter notre histoire sur les réseaux sociaux",
         intro: "How Grina sounds in public: warm, clear, and always ending with a next step.",
         sections: [
           {
@@ -440,6 +467,35 @@ export const courses: Course[] = [
     upcomingLessons: [],
   },
 ];
+
+/** Locale-aware catalogue display helpers — lesson BODY content is never localized. */
+export function courseTitle(course: Course, locale: Locale): string {
+  return locale === "fr" ? course.titleFr : course.title;
+}
+
+export function courseTagline(course: Course, locale: Locale): string {
+  return locale === "fr" ? course.taglineFr : course.tagline;
+}
+
+export function courseDescription(course: Course, locale: Locale): string {
+  return locale === "fr" ? course.descriptionFr : course.description;
+}
+
+export function courseCategory(course: Course, locale: Locale): string {
+  return locale === "fr" ? course.categoryFr : course.category;
+}
+
+export function courseLevel(course: Course, locale: Locale): string | undefined {
+  return locale === "fr" ? (course.levelFr ?? course.level) : course.level;
+}
+
+export function lessonTitle(lesson: Lesson, locale: Locale): string {
+  return locale === "fr" ? lesson.titleFr : lesson.title;
+}
+
+export function upcomingTitle(upcoming: UpcomingLesson, locale: Locale): string {
+  return locale === "fr" ? upcoming.titleFr : upcoming.title;
+}
 
 export function getCourse(courseSlug: string): Course | undefined {
   return courses.find((course) => course.slug === courseSlug);

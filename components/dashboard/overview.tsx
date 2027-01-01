@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { format, parseISO } from "date-fns";
 import { CheckInPanel } from "@/components/hr/check-in-panel";
 import { WhosInList } from "@/components/hr/whos-in";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { roleLabel } from "@/lib/authz";
+import { useI18n } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/dictionaries";
+import { fmtDate } from "@/lib/i18n/format";
 import type { WhosInEntry } from "@/lib/types";
 import type { CheckInRecord, PublicUser, SessionUser, TaskRecord } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export function DashboardOverview({
   whosIn: WhosInEntry[];
   myCheckIn: CheckInRecord | null;
 }) {
+  const { t, locale } = useI18n();
   const mine = tasks.filter((task) => task.assigneeId === user.id);
   const open = tasks.filter((task) => task.status !== "done");
   const done = tasks.filter((task) => task.status === "done");
@@ -31,19 +33,20 @@ export function DashboardOverview({
   const activePeople = people.filter((person) => person.status !== "disabled");
 
   const stats = [
-    { label: "Open tasks", value: open.length },
-    { label: "Assigned to you", value: mine.filter((task) => task.status !== "done").length },
-    { label: "Completed", value: done.length },
-    { label: "Staffs at home", value: activePeople.length },
+    { label: t.dashboard.stats.openTasks, value: open.length },
+    { label: t.dashboard.stats.assignedToYou, value: mine.filter((task) => task.status !== "done").length },
+    { label: t.dashboard.stats.completed, value: done.length },
+    { label: t.dashboard.stats.staffAtHome, value: activePeople.length },
   ];
 
   return (
     <div className="space-y-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:space-y-6 sm:p-6 lg:p-8">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-sm text-ulo-ink/60">Welcome home, {user.name.split(" ")[0]}.</p>
-        <h1 className="mt-1 font-heading text-2xl font-semibold sm:text-3xl">Your work home</h1>
+        <p className="text-sm text-ulo-ink/60">{fill(t.dashboard.welcome, { name: user.name.split(" ")[0] })}</p>
+        <h1 className="mt-1 font-heading text-2xl font-semibold sm:text-3xl">{t.dashboard.heading}</h1>
         <p className="mt-1 max-w-2xl text-xs text-ulo-ink/65 sm:mt-2 sm:text-sm">
-          {roleLabel(user.role)} · {user.title} · {user.department}
+          {t.common.roles[user.role]} · {user.title} ·{" "}
+          {t.people.departments[user.department.toLowerCase() as keyof typeof t.people.departments] ?? user.department}
         </p>
       </motion.div>
 
@@ -71,14 +74,14 @@ export function DashboardOverview({
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
-            <h2 className="font-heading text-lg font-semibold">Your open work</h2>
+            <h2 className="font-heading text-lg font-semibold">{t.dashboard.yourOpenWork}</h2>
             <Link href="/tasks" className="cursor-pointer text-sm font-medium text-ulo-gold">
-              Open tasks
+              {t.dashboard.openTasksLink}
             </Link>
           </div>
           <div className="space-y-3">
             {mine.filter((task) => task.status !== "done").length === 0 ? (
-              <p className="text-sm text-ulo-ink/60">Nothing is assigned to you right now.</p>
+              <p className="text-sm text-ulo-ink/60">{t.dashboard.nothingAssigned}</p>
             ) : (
               mine
                 .filter((task) => task.status !== "done")
@@ -92,12 +95,14 @@ export function DashboardOverview({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{task.title}</p>
                       <p className="text-xs text-ulo-ink/55">
-                        {task.dueDate ? `Due ${format(parseISO(task.dueDate), "d MMM")}` : "No due date"}
+                        {task.dueDate
+                          ? fill(t.dashboard.due, { date: fmtDate(task.dueDate, "d MMM", locale) })
+                          : t.dashboard.noDueDate}
                       </p>
                     </div>
                     <span className="shrink-0">
                       <Badge tone={task.priority === "urgent" || task.priority === "high" ? "amber" : "gold"}>
-                        {task.priority}
+                        {t.dashboard.priorities[task.priority]}
                       </Badge>
                     </span>
                   </Link>
@@ -108,9 +113,9 @@ export function DashboardOverview({
 
         <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4">
-            <h2 className="font-heading text-lg font-semibold">Staffs</h2>
+            <h2 className="font-heading text-lg font-semibold">{t.dashboard.staffHeading}</h2>
             <Link href="/people" className="cursor-pointer text-sm font-medium text-ulo-gold">
-              View directory
+              {t.dashboard.viewDirectory}
             </Link>
           </div>
           <div className="space-y-3">
@@ -129,7 +134,7 @@ export function DashboardOverview({
             ))}
           </div>
           {dueSoon.length > 0 ? (
-            <p className="mt-5 text-xs text-ulo-ink/50">{dueSoon.length} open tasks have due dates coming up.</p>
+            <p className="mt-5 text-xs text-ulo-ink/50">{fill(t.dashboard.dueSoon, { count: dueSoon.length })}</p>
           ) : null}
         </section>
       </div>

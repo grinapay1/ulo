@@ -3,6 +3,7 @@ import { verifyPassword } from "@/lib/password";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { getUserByEmail, recordLogin } from "@/lib/store";
+import { loc } from "@/lib/i18n/server";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
   const remember = Boolean(body?.remember);
 
   if (!email || !password) {
-    return Response.json({ error: "Email and password are required." }, { status: 400 });
+    return Response.json({ error: await loc("Email and password are required.") }, { status: 400 });
   }
 
   const headerStore = await headers();
@@ -31,10 +32,10 @@ export async function POST(request: Request) {
 
   const user = await getUserByEmail(email);
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    return Response.json({ error: "Invalid credentials." }, { status: 401 });
+    return Response.json({ error: await loc("Invalid credentials.") }, { status: 401 });
   }
   if (user.status === "disabled") {
-    return Response.json({ error: "This account is disabled." }, { status: 403 });
+    return Response.json({ error: await loc("This account is disabled.") }, { status: 403 });
   }
 
   resetRateLimit(rateKey);

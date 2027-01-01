@@ -1,6 +1,8 @@
 import { Suspense } from "react";
-import { format, parseISO } from "date-fns";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { fill } from "@/lib/i18n/dictionaries";
+import { fmtDate } from "@/lib/i18n/format";
+import { getI18n } from "@/lib/i18n/server";
 import { WhosInList } from "@/components/hr/whos-in";
 import { LeaveBoard } from "@/components/leave/leave-board";
 import { LearningBoard } from "@/components/learning/learning-board";
@@ -25,19 +27,21 @@ function LeaveSection({
   bundle,
   onLeaveToday,
   upcomingLeave,
+  title,
+  subtitle,
 }: {
   user: Awaited<ReturnType<typeof requirePageUser>>;
   bundle: Awaited<ReturnType<typeof getLeaveBundle>>;
   onLeaveToday: Awaited<ReturnType<typeof listApprovedLeaveCovering>> | null;
   upcomingLeave: Awaited<ReturnType<typeof listUpcomingApprovedLeave>> | null;
+  title: string;
+  subtitle: string;
 }) {
   return (
     <section id="leave" className="scroll-mt-4">
       <div className="mb-3 sm:mb-4">
-        <h2 className="font-heading text-xl font-semibold sm:text-2xl">Leave</h2>
-        <p className="mt-1 text-sm text-ulo-ink/65">
-          Ask for time off with clear dates. HR and management approve requests here.
-        </p>
+        <h2 className="font-heading text-xl font-semibold sm:text-2xl">{title}</h2>
+        <p className="mt-1 text-sm text-ulo-ink/65">{subtitle}</p>
       </div>
       <LeaveBoard
         user={user}
@@ -52,14 +56,20 @@ function LeaveSection({
   );
 }
 
-function LearningSection({ completed }: { completed: Set<string> }) {
+function LearningSection({
+  completed,
+  title,
+  subtitle,
+}: {
+  completed: Set<string>;
+  title: string;
+  subtitle: string;
+}) {
   return (
     <section id="learning" className="scroll-mt-4">
       <div className="mb-3 sm:mb-4">
-        <h2 className="font-heading text-xl font-semibold sm:text-2xl">Learning</h2>
-        <p className="mt-1 text-sm text-ulo-ink/65">
-          Short lessons to grow a little every week — your progress is saved as you go.
-        </p>
+        <h2 className="font-heading text-xl font-semibold sm:text-2xl">{title}</h2>
+        <p className="mt-1 text-sm text-ulo-ink/65">{subtitle}</p>
       </div>
       <LearningBoard completed={completed} />
     </section>
@@ -67,6 +77,7 @@ function LearningSection({ completed }: { completed: Set<string> }) {
 }
 
 async function HrContent() {
+  const { t, locale } = await getI18n();
   const user = await requirePageUser();
   const leader = canViewHr(user);
   const bundle = await getLeaveBundle();
@@ -80,12 +91,23 @@ async function HrContent() {
     return (
       <div className="space-y-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:space-y-6 sm:p-6 lg:p-8">
         <div>
-          <p className="text-sm text-ulo-ink/60">HR</p>
-          <h1 className="mt-1 font-heading text-2xl font-semibold sm:text-3xl">Leave &amp; Learning</h1>
+          <p className="text-sm text-ulo-ink/60">{t.hr.page.eyebrowStaff}</p>
+          <h1 className="mt-1 font-heading text-2xl font-semibold sm:text-3xl">{t.hr.page.titleStaff}</h1>
         </div>
         <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2">
-          <LeaveSection user={user} bundle={bundle} onLeaveToday={null} upcomingLeave={null} />
-          <LearningSection completed={completed} />
+          <LeaveSection
+            user={user}
+            bundle={bundle}
+            onLeaveToday={null}
+            upcomingLeave={null}
+            title={t.hr.page.leaveSectionTitle}
+            subtitle={t.hr.page.leaveSectionSubtitle}
+          />
+          <LearningSection
+            completed={completed}
+            title={t.hr.page.learningSectionTitle}
+            subtitle={t.hr.page.learningSectionSubtitle}
+          />
         </div>
       </div>
     );
@@ -108,30 +130,39 @@ async function HrContent() {
   return (
     <div className="space-y-4 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:space-y-6 sm:p-6 lg:p-8">
       <div>
-        <p className="text-sm text-ulo-ink/60">Leaders only</p>
-        <h1 className="mt-1 font-heading text-2xl font-semibold sm:text-3xl">HR — who is in, online &amp; logged in</h1>
+        <p className="text-sm text-ulo-ink/60">{t.hr.page.leadersOnly}</p>
+        <h1 className="mt-1 font-heading text-2xl font-semibold sm:text-3xl">{t.hr.page.title}</h1>
         <p className="mt-1 text-sm text-ulo-ink/65">
-          Today: {todayCheckIns.length} checked in · {onlineCount} online now · Week starts {startOfWeekKey()}
+          {fill(t.hr.page.summary, {
+            checkedIn: todayCheckIns.length,
+            online: onlineCount,
+            weekStart: startOfWeekKey(),
+          })}
         </p>
       </div>
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <WhosInList entries={whosIn} showLastSeen />
         <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
-          <h2 className="font-heading text-lg font-semibold">Days present this week</h2>
+          <h2 className="font-heading text-lg font-semibold">{t.hr.daysPresent.title}</h2>
           <div className="mt-3 space-y-2">
             {people.filter((person) => person.status !== "disabled").map((person) => (
               <div key={person.id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="min-w-0 truncate">{person.name}</span>
                 <span className="shrink-0 text-ulo-ink/60">
-                  {daysPresent.get(person.id) ?? 0} day{(daysPresent.get(person.id) ?? 0) === 1 ? "" : "s"}
-                  {person.lastLoginAt ? ` · last login ${format(parseISO(person.lastLoginAt), "d MMM h:mm a")}` : " · no login yet"}
+                  {fill(
+                    (daysPresent.get(person.id) ?? 0) === 1 ? t.hr.daysPresent.day : t.hr.daysPresent.days,
+                    { count: daysPresent.get(person.id) ?? 0 },
+                  )}
+                  {person.lastLoginAt
+                    ? ` · ${fill(t.hr.daysPresent.lastLogin, { date: fmtDate(person.lastLoginAt, "d MMM h:mm a", locale) })}`
+                    : ` · ${t.hr.daysPresent.noLoginYet}`}
                 </span>
               </div>
             ))}
           </div>
           <p className="mt-4 text-xs text-ulo-ink/50">
-            Days present counts days with a check-in since Monday ({todayKey()} is today).
+            {fill(t.hr.daysPresent.note, { today: todayKey() })}
           </p>
         </section>
       </div>
@@ -142,20 +173,26 @@ async function HrContent() {
           bundle={bundle}
           onLeaveToday={onLeaveToday}
           upcomingLeave={upcomingLeave}
+          title={t.hr.page.leaveSectionTitle}
+          subtitle={t.hr.page.leaveSectionSubtitle}
         />
-        <LearningSection completed={completed} />
+        <LearningSection
+          completed={completed}
+          title={t.hr.page.learningSectionTitle}
+          subtitle={t.hr.page.learningSectionSubtitle}
+        />
       </div>
 
       <section className="rounded-2xl border border-ulo-line bg-ulo-card p-4 shadow-sm sm:p-5">
-        <h2 className="font-heading text-lg font-semibold">Recent logins</h2>
+        <h2 className="font-heading text-lg font-semibold">{t.hr.recentLogins.title}</h2>
         {loginEvents.length === 0 ? (
-          <p className="mt-3 text-sm text-ulo-ink/60">No logins recorded yet. New sign-ins will appear here.</p>
+          <p className="mt-3 text-sm text-ulo-ink/60">{t.hr.recentLogins.empty}</p>
         ) : (
           <div className="mt-3 space-y-2">
             {loginEvents.map((event) => (
               <div key={event.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate">{byId.get(event.userId)?.name ?? "Former staff"}</span>
-                <span className="shrink-0 text-ulo-ink/60">{format(parseISO(event.createdAt), "EEE d MMM, h:mm a")}</span>
+                <span className="min-w-0 truncate">{byId.get(event.userId)?.name ?? t.hr.recentLogins.formerStaff}</span>
+                <span className="shrink-0 text-ulo-ink/60">{fmtDate(event.createdAt, "EEE d MMM, h:mm a", locale)}</span>
               </div>
             ))}
           </div>

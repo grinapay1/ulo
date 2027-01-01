@@ -5,6 +5,8 @@ import { Link2, Maximize2, Minimize2, Minus, Phone, PhoneOff, X } from "lucide-r
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { useI18n } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 
 type ActiveCall = {
@@ -42,6 +44,7 @@ export function StartCallButton({
   currentUserId?: string;
   canEndCall?: boolean;
 }) {
+  const { t } = useI18n();
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [configured, setConfigured] = useState(callsEnabled);
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
@@ -95,7 +98,7 @@ export function StartCallButton({
         } else if (inCallRef.current && sawActiveRef.current) {
           sawActiveRef.current = false;
           setJoinUrl(null);
-          toast.info("The call has ended.");
+          toast.info(t.chat.calls.callHasEnded);
         }
       } catch {
         // Keep the last known state; the next poll retries.
@@ -108,7 +111,7 @@ export function StartCallButton({
       cancelled = true;
       clearInterval(timer);
     };
-  }, [channelId]);
+  }, [channelId, t]);
 
   async function startOrJoinCall() {
     if (!channelId) return;
@@ -136,7 +139,7 @@ export function StartCallButton({
           }
         | null;
       if (!response.ok || !data?.joinUrl) {
-        toast.error(data?.error ?? "Calls are not connected yet.");
+        toast.error(data?.error ?? t.chat.calls.notConnectedYet);
         if (!configured) setNoticeOpen(true);
         return;
       }
@@ -168,14 +171,14 @@ export function StartCallButton({
       });
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) {
-        toast.error(data?.error ?? "Could not end the call.");
+        toast.error(data?.error ?? t.chat.calls.couldNotEnd);
         if (response.status === 404) {
           setActiveCall(null);
           setJoinUrl(null);
         }
         return;
       }
-      toast.success("Call ended for everyone.");
+      toast.success(t.chat.calls.endedForEveryone);
       setActiveCall(null);
       sawActiveRef.current = false;
       setJoinUrl(null);
@@ -189,23 +192,23 @@ export function StartCallButton({
     if (!sharePath) return;
     try {
       await navigator.clipboard.writeText(new URL(sharePath, window.location.origin).toString());
-      toast.success("Meeting link copied — anyone with it can join this call as a guest.");
+      toast.success(t.chat.calls.linkCopied);
     } catch {
-      toast.error("Could not copy the link. Your browser blocked clipboard access.");
+      toast.error(t.chat.calls.copyFailed);
     }
   }
 
   const inCall = Boolean(joinUrl);
   const showEndCall = Boolean(activeCall && (activeCall.mine || canEndCall));
   const buttonLabel = !configured
-    ? "Start call (not connected)"
+    ? t.chat.calls.startCallNotConnected
     : starting
-      ? "Starting…"
+      ? t.chat.calls.starting
       : inCall
-        ? "In call"
+        ? t.chat.calls.inCall
         : activeCall
-          ? "Join call"
-          : "Start call";
+          ? t.chat.calls.joinCall
+          : t.chat.calls.startCall;
 
   return (
     <>
@@ -216,7 +219,7 @@ export function StartCallButton({
         disabled={!channelId || starting}
         title={
           activeCall && !inCall
-            ? `Call started by ${activeCall.startedByName} — join the same room`
+            ? fill(t.chat.calls.startedByTitle, { name: activeCall.startedByName })
             : undefined
         }
         onClick={() => (configured ? void startOrJoinCall() : setNoticeOpen(true))}
@@ -237,26 +240,22 @@ export function StartCallButton({
           type="button"
           variant="secondary"
           className="shrink-0 px-3 py-2 text-xs"
-          title="Copy a guest meeting link for this call — anyone with the link can join as a guest while the call is live"
+          title={t.chat.calls.copyMeetingLinkTitle}
           onClick={() => void copyMeetingLink()}
         >
           <Link2 size={14} />
-          Copy meeting link
+          {t.chat.calls.copyMeetingLink}
         </Button>
       ) : null}
 
-      <Modal open={noticeOpen} title="Team calls are not connected yet" onClose={() => setNoticeOpen(false)}>
+      <Modal open={noticeOpen} title={t.chat.calls.noticeTitle} onClose={() => setNoticeOpen(false)}>
         <div className="space-y-3 text-sm leading-6 text-ulo-ink/75">
           <p>
-            Ulo team calls run on <strong>Daily.co</strong> (managed WebRTC), which includes
-            10,000 free participant-minutes a month, so calls are effectively free at our team
-            size. No Daily account is connected yet, so a call cannot start — and Ulo will not
-            fake one.
+            {t.chat.calls.noticeIntroBefore} <strong>Daily.co</strong>{" "}
+            {t.chat.calls.noticeIntroAfter}
           </p>
           <p>
-            <strong>The one step for the workspace owner:</strong> the Daily API key is added
-            once, on the server, through Ulo&rsquo;s one-time setup link — never pasted into
-            chat. The button then turns on by itself.
+            <strong>{t.chat.calls.noticeStepLead}</strong> {t.chat.calls.noticeStepBody}
           </p>
         </div>
       </Modal>
@@ -274,7 +273,7 @@ export function StartCallButton({
         >
           <div
             className={cn(
-              "flex flex-col overflow-hidden bg-white shadow-xl",
+              "flex flex-col overflow-hidden bg-ulo-card shadow-xl",
               panelMode === "expanded"
                 ? "h-[88dvh] w-full max-w-4xl rounded-2xl"
                 : "h-full w-full rounded-2xl border border-ulo-line sm:h-[360px] sm:w-[520px] sm:max-w-[calc(100vw-2rem)]",
@@ -285,11 +284,11 @@ export function StartCallButton({
               <p className="flex min-w-0 items-center gap-2 font-heading text-sm font-semibold text-ulo-ink">
                 <Phone size={15} />
                 <span className="truncate">
-                  Team call
+                  {t.chat.calls.teamCall}
                   {activeCall ? (
                     <span className="font-normal text-ulo-ink/55">
                       {" "}
-                      · started by {activeCall.startedByName}
+                      · {fill(t.chat.calls.startedBy, { name: activeCall.startedByName })}
                     </span>
                   ) : null}
                 </span>
@@ -300,11 +299,11 @@ export function StartCallButton({
                     type="button"
                     variant="ghost"
                     className="px-2 py-1 text-xs"
-                    title="Copy guest meeting link"
+                    title={t.chat.calls.copyGuestLinkTitle}
                     onClick={() => void copyMeetingLink()}
                   >
                     <Link2 size={14} />
-                    <span className="hidden sm:inline">Copy meeting link</span>
+                    <span className="hidden sm:inline">{t.chat.calls.copyMeetingLink}</span>
                   </Button>
                 ) : null}
                 {showEndCall ? (
@@ -316,14 +315,14 @@ export function StartCallButton({
                     onClick={() => void endCallForEveryone()}
                   >
                     <PhoneOff size={13} />
-                    {ending ? "Ending…" : "End call for everyone"}
+                    {ending ? t.chat.calls.ending : t.chat.calls.endCallForEveryone}
                   </Button>
                 ) : null}
                 <Button
                   type="button"
                   variant="ghost"
                   className="px-2 py-1 text-xs"
-                  title={panelMode === "minimized" ? "Show call" : "Minimise (call keeps running)"}
+                  title={panelMode === "minimized" ? t.chat.calls.showCall : t.chat.calls.minimise}
                   onClick={() => setPanelMode(panelMode === "minimized" ? "docked" : "minimized")}
                 >
                   <Minus size={14} />
@@ -332,7 +331,7 @@ export function StartCallButton({
                   type="button"
                   variant="ghost"
                   className="px-2 py-1 text-xs"
-                  title={panelMode === "expanded" ? "Back to docked panel" : "Expand to full screen"}
+                  title={panelMode === "expanded" ? t.chat.calls.backToDocked : t.chat.calls.expandFullScreen}
                   onClick={() => setPanelMode(panelMode === "expanded" ? "docked" : "expanded")}
                 >
                   {panelMode === "expanded" ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
@@ -341,18 +340,18 @@ export function StartCallButton({
                   type="button"
                   variant="ghost"
                   className="px-2 py-1 text-xs"
-                  title="Leave call (only closes your panel)"
+                  title={t.chat.calls.leaveCallTitle}
                   onClick={() => setJoinUrl(null)}
                 >
                   <X size={14} />
-                  Leave
+                  {t.chat.calls.leave}
                 </Button>
               </div>
             </div>
             {/* The iframe stays mounted while minimised so the call keeps running. */}
             <div className={cn("min-h-0 w-full flex-1", panelMode === "minimized" && "hidden")}>
               <iframe
-                title="Team call"
+                title={t.chat.calls.teamCall}
                 src={joinUrl}
                 allow="camera; microphone; fullscreen; display-capture; autoplay; encrypted-media; picture-in-picture"
                 className="h-full w-full border-0"

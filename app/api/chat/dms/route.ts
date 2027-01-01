@@ -1,6 +1,7 @@
 import { isApiUser, requireApiUser } from "@/lib/api";
 import { notifyChatChannelRecord } from "@/lib/chat-notify";
 import { getOrCreateDm } from "@/lib/chat-store";
+import { loc } from "@/lib/i18n/server";
 
 export async function POST(request: Request) {
   const user = await requireApiUser();
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { userId?: string } | null;
   const otherUserId = body?.userId?.trim() ?? "";
   if (!otherUserId) {
-    return Response.json({ error: "Pick someone to message." }, { status: 400 });
+    return Response.json({ error: await loc("Pick someone to message.") }, { status: 400 });
   }
 
   try {
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     return Response.json({ channel }, { status: 201 });
   } catch (error) {
     return Response.json(
-      { error: error instanceof Error ? error.message : "Could not open that DM." },
+      { error: await loc(error instanceof Error ? error.message : "Could not open that DM.") },
       { status: 400 },
     );
   }

@@ -12,8 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { createUserAction, resendInviteAction, resetUserPasswordAction, setUserStatusAction, updateUserAction } from "@/lib/actions/users";
-import { canManageUsers, roleLabel } from "@/lib/authz";
-import { PERMISSIONS, defaultPermissions, permissionLabel, type Permission } from "@/lib/permissions";
+import { canManageUsers } from "@/lib/authz";
+import { useI18n } from "@/lib/i18n/client";
+import { PERMISSIONS, defaultPermissions, type Permission } from "@/lib/permissions";
 import { DEPARTMENTS, type PublicUser, type Role, type SessionUser, type UserStatus } from "@/lib/types";
 
 const emptyCreate = {
@@ -29,6 +30,7 @@ const emptyCreate = {
 };
 
 export function PeopleDirectory({ user, people }: { user: SessionUser; people: PublicUser[] }) {
+  const { t } = useI18n();
   const router = useRouter();
   const admin = canManageUsers(user);
   const [query, setQuery] = useState("");
@@ -136,19 +138,22 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
     }));
   }
 
+  const deptLabel = (department: string) =>
+    t.people.departments[department.toLowerCase() as keyof typeof t.people.departments] ?? department;
+
   const fields = (
     <div className="space-y-3">
       <div>
-        <Label htmlFor="person-name">Full name</Label>
+        <Label htmlFor="person-name">{t.people.fields.fullName}</Label>
         <Input id="person-name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
       </div>
       <div>
-        <Label htmlFor="person-email">Work email</Label>
+        <Label htmlFor="person-email">{t.people.fields.workEmail}</Label>
         <Input id="person-email" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <Label htmlFor="person-role">Role</Label>
+          <Label htmlFor="person-role">{t.people.fields.role}</Label>
           <Select
             id="person-role"
             value={form.role}
@@ -157,13 +162,13 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
               setForm({ ...form, role, permissions: defaultPermissions(role) });
             }}
           >
-            <option value="staff">Staff</option>
-            <option value="manager">Manager</option>
-            <option value="admin">Admin</option>
+            <option value="staff">{t.common.roles.staff}</option>
+            <option value="manager">{t.common.roles.manager}</option>
+            <option value="admin">{t.common.roles.admin}</option>
           </Select>
         </div>
         <div>
-          <Label htmlFor="person-department">Department</Label>
+          <Label htmlFor="person-department">{t.people.fields.department}</Label>
           <Select
             id="person-department"
             value={form.department}
@@ -171,63 +176,60 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
           >
             {DEPARTMENTS.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {deptLabel(item)}
               </option>
             ))}
           </Select>
         </div>
       </div>
       <div>
-        <Label htmlFor="person-title">Job title</Label>
+        <Label htmlFor="person-title">{t.people.fields.jobTitle}</Label>
         <Input id="person-title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
       </div>
       <div>
-        <Label htmlFor="person-phone">Phone</Label>
+        <Label htmlFor="person-phone">{t.people.fields.phone}</Label>
         <Input id="person-phone" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
       </div>
       {!editing ? (
         <div>
-          <Label htmlFor="person-password">Temporary password (optional)</Label>
+          <Label htmlFor="person-password">{t.people.fields.temporaryPassword}</Label>
           <Input
             id="person-password"
             type="password"
             value={form.password}
             onChange={(event) => setForm({ ...form, password: event.target.value })}
           />
-          <p className="mt-1.5 text-xs text-ulo-ink/55">
-            We email the new person a link to set their own password. A temporary
-            password is only a fallback if the email does not reach them.
-          </p>
+          <p className="mt-1.5 text-xs text-ulo-ink/55">{t.people.fields.temporaryPasswordHint}</p>
         </div>
       ) : (
         <div>
-          <Label htmlFor="person-status">Status</Label>
+          <Label htmlFor="person-status">{t.people.fields.status}</Label>
           <Select
             id="person-status"
             value={form.status}
             onChange={(event) => setForm({ ...form, status: event.target.value as UserStatus })}
           >
-            <option value="active">Active</option>
-            <option value="invited">Invited</option>
-            <option value="disabled">Disabled</option>
+            <option value="active">{t.people.status.active}</option>
+            <option value="invited">{t.people.status.invited}</option>
+            <option value="disabled">{t.people.status.disabled}</option>
           </Select>
         </div>
       )}
       <fieldset className="rounded-xl border border-ulo-line p-3">
-        <legend className="px-1 text-sm font-medium text-ulo-ink">Permissions</legend>
+        <legend className="px-1 text-sm font-medium text-ulo-ink">{t.people.permissions.legend}</legend>
         <div className="space-y-2">
           {PERMISSIONS.map((permission) => (
             <label key={permission.id} className="flex cursor-pointer items-start gap-2 text-sm text-ulo-ink">
               <input
                 type="checkbox"
                 className="mt-0.5 h-4 w-4 cursor-pointer accent-ulo-gold"
-                aria-label={permission.label}
+                aria-label={t.people.permissions[permission.id].label}
                 checked={form.permissions.includes(permission.id)}
                 onChange={() => togglePermission(permission.id)}
               />
               <span>
-                <span className="font-medium">{permission.label}</span>
-                <span className="block text-xs text-ulo-ink/60">{permission.description}</span>
+                <span className="font-medium">{t.people.permissions[permission.id].label}</span>
+                <span className="block text-xs text-ulo-ink/60">{t.people.permissions[permission.id].description}</span>
               </span>
             </label>
           ))}
@@ -240,27 +242,27 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       <motion.div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <div>
-          <h1 className="font-heading text-3xl font-semibold">Staffs</h1>
-          <p className="mt-1 text-sm text-ulo-ink/65">The staff who make this house run.</p>
+          <h1 className="font-heading text-3xl font-semibold">{t.people.title}</h1>
+          <p className="mt-1 text-sm text-ulo-ink/65">{t.people.subtitle}</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search staffs"
-            aria-label="Search staffs"
+            placeholder={t.people.searchPlaceholder}
+            aria-label={t.people.searchLabel}
             className="sm:w-56"
           />
           <Select
-            aria-label="Department"
+            aria-label={t.people.departmentLabel}
             value={department}
             onChange={(event) => setDepartment(event.target.value)}
             className="sm:w-44"
           >
-            <option value="all">All departments</option>
+            <option value="all">{t.people.allDepartments}</option>
             {DEPARTMENTS.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {deptLabel(item)}
               </option>
             ))}
           </Select>
@@ -273,7 +275,7 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
               }}
             >
               <Plus size={16} />
-              Add staff
+              {t.people.addStaff}
             </Button>
           ) : null}
         </div>
@@ -296,20 +298,20 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
                 </Link>
                 <p className="text-sm text-ulo-ink/60">{person.title}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Badge>{roleLabel(person.role)}</Badge>
-                  <Badge tone="slate">{person.department}</Badge>
+                  <Badge>{t.common.roles[person.role]}</Badge>
+                  <Badge tone="slate">{deptLabel(person.department)}</Badge>
                   <Badge tone={person.status === "disabled" ? "red" : person.status === "invited" ? "amber" : "gold"}>
-                    {person.status}
+                    {t.people.status[person.status]}
                   </Badge>
                 </div>
                 {admin ? (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {(person.permissions ?? []).length === 0 ? (
-                      <span className="text-xs text-ulo-ink/50">Standard staff access</span>
+                      <span className="text-xs text-ulo-ink/50">{t.people.permissions.standardAccess}</span>
                     ) : (
                       person.permissions.map((permission) => (
                         <Badge key={permission} tone="blue">
-                          {permissionLabel(permission)}
+                          {t.people.permissions[permission].label}
                         </Badge>
                       ))
                     )}
@@ -318,14 +320,14 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
               </div>
             </div>
             <p className="mt-4 text-sm text-ulo-ink/70">{person.email}</p>
-            <p className="text-sm text-ulo-ink/55">{person.phone || "No phone on file"}</p>
+            <p className="text-sm text-ulo-ink/55">{person.phone || t.people.noPhone}</p>
             {admin ? (
               <div className="mt-4 flex gap-2">
                 <Button type="button" variant="secondary" onClick={() => openEdit(person)}>
-                  Edit
+                  {t.common.edit}
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => toggleStatus(person)}>
-                  {person.status === "disabled" ? "Enable" : "Disable"}
+                  {person.status === "disabled" ? t.people.enable : t.people.disable}
                 </Button>
               </div>
             ) : null}
@@ -333,51 +335,49 @@ export function PeopleDirectory({ user, people }: { user: SessionUser; people: P
         ))}
       </div>
 
-      <Modal open={createOpen} title="Add staff" onClose={() => setCreateOpen(false)}>
+      <Modal open={createOpen} title={t.people.addStaff} onClose={() => setCreateOpen(false)}>
         {fields}
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button type="button" onClick={createPerson}>
-            Create account
+            {t.people.createAccount}
           </Button>
         </div>
       </Modal>
 
-      <Modal open={Boolean(editing)} title="Edit staff" onClose={() => setEditing(null)}>
+      <Modal open={Boolean(editing)} title={t.people.editStaff} onClose={() => setEditing(null)}>
         {fields}
         {editing?.status === "invited" ? (
           <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-ulo-line p-3">
-            <p className="text-sm text-ulo-ink/70">
-              This person has not set their password yet.
-            </p>
+            <p className="text-sm text-ulo-ink/70">{t.people.invitedNote}</p>
             <Button type="button" variant="secondary" onClick={resendInvite}>
-              Resend invite email
+              {t.people.resendInvite}
             </Button>
           </div>
         ) : null}
         <div className="mt-4">
-          <Label htmlFor="reset-password">Reset password</Label>
+          <Label htmlFor="reset-password">{t.people.resetPassword}</Label>
           <div className="flex gap-2">
             <Input
               id="reset-password"
               type="password"
               value={resetPassword}
               onChange={(event) => setResetPassword(event.target.value)}
-              placeholder="New temporary password"
+              placeholder={t.people.newTemporaryPassword}
             />
             <Button type="button" variant="secondary" onClick={resetPersonPassword}>
-              Reset
+              {t.people.reset}
             </Button>
           </div>
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button type="button" onClick={savePerson}>
-            Save changes
+            {t.people.saveChanges}
           </Button>
         </div>
       </Modal>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isApiUser, requireApiUser } from "@/lib/api";
 import { pushConfigured, upsertPushSubscription } from "@/lib/push";
+import { loc } from "@/lib/i18n/server";
 
 const subscriptionSchema = z.object({
   endpoint: z
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
 
   if (!(await pushConfigured())) {
     return Response.json(
-      { error: "Notifications are not switched on for this workspace yet.", configured: false },
+      { error: await loc("Notifications are not switched on for this workspace yet."), configured: false },
       { status: 503 },
     );
   }
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   const parsed = subscriptionSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: parsed.error.issues[0]?.message ?? "That subscription looks wrong." },
+      { error: await loc(parsed.error.issues[0]?.message ?? "That subscription looks wrong.") },
       { status: 400 },
     );
   }

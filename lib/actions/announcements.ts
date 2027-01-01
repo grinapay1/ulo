@@ -13,6 +13,7 @@ import { canManageAnnouncements } from "@/lib/authz";
 import { notifyAnnouncementPush } from "@/lib/push-notify";
 import { requireSessionUser } from "@/lib/session";
 import type { AnnouncementRecord } from "@/lib/types";
+import { loc } from "@/lib/i18n/server";
 
 export type AnnouncementActionResult =
   | { ok: true; announcement: AnnouncementRecord }
@@ -59,12 +60,12 @@ export async function createAnnouncementAction(input: {
 }): Promise<AnnouncementActionResult> {
   const session = await requireSessionUser();
   if (!canManageAnnouncements(session)) {
-    return { ok: false, error: "You do not have permission to post announcements." };
+    return { ok: false, error: await loc("You do not have permission to post announcements.") };
   }
 
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the announcement." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the announcement.") };
   }
 
   const announcement = await createAnnouncement({
@@ -88,17 +89,17 @@ export async function updateAnnouncementAction(input: {
 }): Promise<AnnouncementActionResult> {
   const session = await requireSessionUser();
   if (!canManageAnnouncements(session)) {
-    return { ok: false, error: "You do not have permission to edit announcements." };
+    return { ok: false, error: await loc("You do not have permission to edit announcements.") };
   }
 
   const parsed = updateSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the announcement." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the announcement.") };
   }
 
   const { id, ...patch } = parsed.data;
   const announcement = await updateAnnouncement(id, patch);
-  if (!announcement) return { ok: false, error: "Announcement not found." };
+  if (!announcement) return { ok: false, error: await loc("Announcement not found.") };
   publishAnnouncementEvent({ type: "announcement.updated", announcement });
   revalidateAnnouncements();
   return { ok: true, announcement };
@@ -109,14 +110,14 @@ export async function deleteAnnouncementAction(input: {
 }): Promise<AnnouncementDeleteResult> {
   const session = await requireSessionUser();
   if (!canManageAnnouncements(session)) {
-    return { ok: false, error: "You do not have permission to delete announcements." };
+    return { ok: false, error: await loc("You do not have permission to delete announcements.") };
   }
 
   const id = input.id?.trim() ?? "";
-  if (!id) return { ok: false, error: "Announcement not found." };
+  if (!id) return { ok: false, error: await loc("Announcement not found.") };
 
   const removed = await deleteAnnouncement(id);
-  if (!removed) return { ok: false, error: "Announcement not found." };
+  if (!removed) return { ok: false, error: await loc("Announcement not found.") };
   publishAnnouncementEvent({ type: "announcement.deleted", id });
   revalidateAnnouncements();
   return { ok: true };
@@ -127,17 +128,17 @@ export async function togglePinAnnouncementAction(input: {
 }): Promise<AnnouncementActionResult> {
   const session = await requireSessionUser();
   if (!canManageAnnouncements(session)) {
-    return { ok: false, error: "You do not have permission to pin announcements." };
+    return { ok: false, error: await loc("You do not have permission to pin announcements.") };
   }
 
   const id = input.id?.trim() ?? "";
-  if (!id) return { ok: false, error: "Announcement not found." };
+  if (!id) return { ok: false, error: await loc("Announcement not found.") };
 
   const existing = await getAnnouncementById(id);
-  if (!existing) return { ok: false, error: "Announcement not found." };
+  if (!existing) return { ok: false, error: await loc("Announcement not found.") };
 
   const announcement = await updateAnnouncement(id, { pinned: !existing.pinned });
-  if (!announcement) return { ok: false, error: "Announcement not found." };
+  if (!announcement) return { ok: false, error: await loc("Announcement not found.") };
   publishAnnouncementEvent({ type: "announcement.updated", announcement });
   revalidateAnnouncements();
   return { ok: true, announcement };

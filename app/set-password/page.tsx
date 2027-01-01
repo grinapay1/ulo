@@ -27,7 +27,7 @@ export default function SetPasswordPage({
     <Suspense
       fallback={
         <main className="flex min-h-screen items-center justify-center bg-ulo-mist p-4">
-          <div className="h-80 w-full max-w-md animate-pulse rounded-3xl bg-white/80" />
+          <div className="h-80 w-full max-w-md animate-pulse rounded-3xl bg-ulo-card/80" />
         </main>
       }
     >

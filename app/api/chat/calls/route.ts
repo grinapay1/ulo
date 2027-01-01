@@ -7,6 +7,7 @@ import {
 } from "@/lib/calls";
 import { canAccessChatChannel } from "@/lib/chat-store";
 import { getPrisma } from "@/lib/prisma";
+import { loc } from "@/lib/i18n/server";
 
 /**
  * Team calls via Daily.co (see the README — Calls).
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     return Response.json({ configured: await callsConfigured() });
   }
   if (!(await canAccessChatChannel(channelId, user.id))) {
-    return Response.json({ error: "You are not in that conversation." }, { status: 403 });
+    return Response.json({ error: await loc("You are not in that conversation.") }, { status: 403 });
   }
   const state = await getChannelCallState({ channelId, userId: user.id });
   return Response.json(state);
@@ -53,10 +54,10 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => null)) as { channelId?: string } | null;
   if (!body?.channelId) {
-    return Response.json({ error: "Choose a conversation first." }, { status: 400 });
+    return Response.json({ error: await loc("Choose a conversation first.") }, { status: 400 });
   }
   if (!(await canAccessChatChannel(body.channelId, user.id))) {
-    return Response.json({ error: "You are not in that conversation." }, { status: 403 });
+    return Response.json({ error: await loc("You are not in that conversation.") }, { status: 403 });
   }
 
   const channel = await getPrisma().chatChannel.findUnique({
@@ -72,13 +73,13 @@ export async function POST(request: Request) {
   });
   if (result.status === "unconfigured") {
     return Response.json(
-      { error: "Team calls are not connected yet.", configured: false },
+      { error: await loc("Team calls are not connected yet."), configured: false },
       { status: 503 },
     );
   }
   if (result.status !== "ok") {
     return Response.json(
-      { error: "The call provider could not start a meeting. Check the Daily key and try again.", configured: true },
+      { error: await loc("The call provider could not start a meeting. Check the Daily key and try again."), configured: true },
       { status: 502 },
     );
   }
@@ -101,10 +102,10 @@ export async function DELETE(request: Request) {
 
   const body = (await request.json().catch(() => null)) as { channelId?: string } | null;
   if (!body?.channelId) {
-    return Response.json({ error: "Choose a conversation first." }, { status: 400 });
+    return Response.json({ error: await loc("Choose a conversation first.") }, { status: 400 });
   }
   if (!(await canAccessChatChannel(body.channelId, user.id))) {
-    return Response.json({ error: "You are not in that conversation." }, { status: 403 });
+    return Response.json({ error: await loc("You are not in that conversation.") }, { status: 403 });
   }
 
   const result = await endChannelCall({
@@ -114,12 +115,12 @@ export async function DELETE(request: Request) {
   });
   if (result.status === "forbidden") {
     return Response.json(
-      { error: "Only the person who started the call, or an admin or manager, can end it for everyone." },
+      { error: await loc("Only the person who started the call, or an admin or manager, can end it for everyone.") },
       { status: 403 },
     );
   }
   if (result.status === "none") {
-    return Response.json({ error: "There is no live call in this conversation." }, { status: 404 });
+    return Response.json({ error: await loc("There is no live call in this conversation.") }, { status: 404 });
   }
   return Response.json({ ended: true });
 }

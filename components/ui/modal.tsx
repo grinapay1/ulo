@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
 
 export function Modal({
   open,
@@ -17,6 +18,7 @@ export function Modal({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
@@ -54,7 +56,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 className="cursor-pointer rounded-lg p-2 text-ulo-ink/60 hover:bg-ulo-mist"
-                aria-label="Close dialog"
+                aria-label={t.common.closeDialog}
               >
                 <X size={18} />
               </button>

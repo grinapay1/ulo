@@ -1,5 +1,6 @@
 import { isApiUser, requireApiUser } from "@/lib/api";
 import { createCommentRecord, getTaskById } from "@/lib/store";
+import { loc } from "@/lib/i18n/server";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireApiUser();
@@ -7,10 +8,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as { body?: string } | null;
   const text = body?.body?.trim() ?? "";
-  if (!text) return Response.json({ error: "Write a comment first." }, { status: 400 });
+  if (!text) return Response.json({ error: await loc("Write a comment first.") }, { status: 400 });
 
   if (!(await getTaskById(id))) {
-    return Response.json({ error: "Task not found." }, { status: 404 });
+    return Response.json({ error: await loc("Task not found.") }, { status: 404 });
   }
 
   const comment = await createCommentRecord({

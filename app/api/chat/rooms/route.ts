@@ -1,6 +1,7 @@
 import { isApiUser, requireApiUser } from "@/lib/api";
 import { notifyChatChannelRecord } from "@/lib/chat-notify";
 import { createChatRoom } from "@/lib/chat-store";
+import { loc } from "@/lib/i18n/server";
 
 export async function POST(request: Request) {
   const user = await requireApiUser();
@@ -13,14 +14,14 @@ export async function POST(request: Request) {
   } | null;
 
   const name = body?.name?.trim() ?? "";
-  if (!name) return Response.json({ error: "Give the room a name." }, { status: 400 });
+  if (!name) return Response.json({ error: await loc("Give the room a name.") }, { status: 400 });
   if (name.length > 80) {
-    return Response.json({ error: "Keep room names under 80 characters." }, { status: 400 });
+    return Response.json({ error: await loc("Keep room names under 80 characters.") }, { status: 400 });
   }
 
   const description = body?.description?.trim() ?? "";
   if (description.length > 240) {
-    return Response.json({ error: "Keep descriptions under 240 characters." }, { status: 400 });
+    return Response.json({ error: await loc("Keep descriptions under 240 characters.") }, { status: 400 });
   }
 
   const memberIds = Array.isArray(body?.memberIds)
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     return Response.json({ channel }, { status: 201 });
   } catch (error) {
     return Response.json(
-      { error: error instanceof Error ? error.message : "Could not create that room." },
+      { error: await loc(error instanceof Error ? error.message : "Could not create that room.") },
       { status: 400 },
     );
   }

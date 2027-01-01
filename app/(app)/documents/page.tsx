@@ -1,10 +1,9 @@
 import { ComingSoon } from "@/components/coming-soon";
+import { getI18n } from "@/lib/i18n/server";
 
-export default function DocumentsPage() {
+export default async function DocumentsPage() {
+  const { t } = await getI18n();
   return (
-    <ComingSoon
-      title="Documents"
-      description="Policies, templates, and shared files will be kept in this room."
-    />
+    <ComingSoon title={t.misc.documents.title} description={t.misc.documents.description} />
   );
 }

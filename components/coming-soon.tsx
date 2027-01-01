@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Logo } from "@/components/brand/logo";
+import { useI18n } from "@/lib/i18n/client";
 
 export function ComingSoon({
   title,
@@ -10,6 +11,7 @@ export function ComingSoon({
   title: string;
   description: string;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-[70vh] items-center justify-center p-6">
       <motion.div
@@ -18,7 +20,7 @@ export function ComingSoon({
         animate={{ opacity: 1, y: 0 }}
       >
         <Logo variant="stacked" height={88} className="mx-auto" />
-        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-ulo-gold">Coming soon</p>
+        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-ulo-gold">{t.misc.comingSoon.label}</p>
         <h1 className="mt-2 font-heading text-3xl font-semibold text-ulo-ink">{title}</h1>
         <p className="mt-3 text-sm leading-6 text-ulo-ink/65">{description}</p>
       </motion.div>

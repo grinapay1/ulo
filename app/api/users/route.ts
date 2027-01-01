@@ -4,6 +4,7 @@ import { hashPassword } from "@/lib/password";
 import { defaultPermissions, normalizePermissions } from "@/lib/permissions";
 import { createUserRecord, getUserByEmail, listPublicUsers } from "@/lib/store";
 import { USER_ROLES, type Permission, type Role } from "@/lib/types";
+import { loc } from "@/lib/i18n/server";
 
 export async function GET() {
   const user = await requireApiUser();
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
   if (!canManageUsers(user)) {
-    return Response.json({ error: "Only staff with permission can add people." }, { status: 403 });
+    return Response.json({ error: await loc("Only staff with permission can add people.") }, { status: 403 });
   }
 
   const body = (await request.json().catch(() => null)) as
@@ -32,17 +33,17 @@ export async function POST(request: Request) {
     | null;
 
   if (!body?.name || !body.email || !body.password || body.password.length < 8) {
-    return Response.json({ error: "Name, email, and a password of at least 8 characters are required." }, { status: 400 });
+    return Response.json({ error: await loc("Name, email, and a password of at least 8 characters are required.") }, { status: 400 });
   }
 
   const role = body.role ?? "staff";
   if (!USER_ROLES.includes(role)) {
-    return Response.json({ error: "Choose a valid role." }, { status: 400 });
+    return Response.json({ error: await loc("Choose a valid role.") }, { status: 400 });
   }
 
   const email = body.email.trim().toLowerCase();
   if (await getUserByEmail(email)) {
-    return Response.json({ error: "A staff account already uses that email." }, { status: 409 });
+    return Response.json({ error: await loc("A staff account already uses that email.") }, { status: 409 });
   }
 
   const passwordHash = await hashPassword(body.password);

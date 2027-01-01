@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import type { QuizQuestion } from "@/lib/learning/courses";
+import { useI18n } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,6 +13,8 @@ import { cn } from "@/lib/utils";
  * the quiz is for learning; "Mark lesson complete" records the lesson.
  */
 export function LessonQuiz({ questions }: { questions: QuizQuestion[] }) {
+  const { t } = useI18n();
+  const s = t.learning.quiz;
   const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null));
 
   const answeredCount = answers.filter((answer) => answer !== null).length;
@@ -33,11 +37,9 @@ export function LessonQuiz({ questions }: { questions: QuizQuestion[] }) {
     <section className="rounded-2xl border border-ulo-line bg-ulo-card p-5 shadow-sm sm:p-6">
       <h2 className="flex items-center gap-2 font-heading text-xl font-semibold text-ulo-navy-deep">
         <HelpCircle size={21} className="text-ulo-gold" />
-        Quick quiz
+        {s.title}
       </h2>
-      <p className="mt-2 text-sm leading-6 text-ulo-ink/65">
-        No pressure — tap an answer and see straight away if it is right.
-      </p>
+      <p className="mt-2 text-sm leading-6 text-ulo-ink/65">{s.intro}</p>
 
       <div className="mt-5 space-y-6">
         {questions.map((question, questionIndex) => {
@@ -75,7 +77,7 @@ export function LessonQuiz({ questions }: { questions: QuizQuestion[] }) {
               </div>
               {chosen !== null ? (
                 <p className={cn("mt-2 text-sm leading-6", isCorrect ? "text-ulo-navy-deep" : "text-red-700")}>
-                  {isCorrect ? "Correct. " : `Not quite — the answer is “${question.options[question.answer]}”. `}
+                  {isCorrect ? s.correct : fill(s.notQuite, { answer: question.options[question.answer] })}
                   {question.why ?? ""}
                 </p>
               ) : null}
@@ -87,17 +89,15 @@ export function LessonQuiz({ questions }: { questions: QuizQuestion[] }) {
       {finished ? (
         <div className="mt-6 rounded-xl bg-ulo-navy-deep p-4 text-center sm:p-5">
           <p className="font-heading text-lg font-semibold text-white">
-            You scored {score} of {questions.length}
+            {fill(s.score, { score, total: questions.length })}
           </p>
           <p className="mt-1 text-sm text-white/70">
-            {score === questions.length
-              ? "Perfect — you are ready to mark this lesson complete below."
-              : "Good try. Scroll back through the lesson, then mark it complete when you feel ready."}
+            {score === questions.length ? s.perfect : s.goodTry}
           </p>
         </div>
       ) : (
         <p className="mt-6 text-xs text-ulo-ink/50">
-          Answered {answeredCount} of {questions.length}
+          {fill(s.answeredCount, { answered: answeredCount, total: questions.length })}
         </p>
       )}
     </section>

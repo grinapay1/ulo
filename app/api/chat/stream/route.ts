@@ -1,6 +1,7 @@
 import { isApiUser, requireApiUser } from "@/lib/api";
 import { subscribeChatChannel, type ChatSseEvent } from "@/lib/chat-events";
 import { canAccessChatChannel } from "@/lib/chat-store";
+import { loc } from "@/lib/i18n/server";
 
 function encodeSse(event: ChatSseEvent) {
   return `data: ${JSON.stringify(event)}\n\n`;
@@ -12,11 +13,11 @@ export async function GET(request: Request) {
 
   const channelId = new URL(request.url).searchParams.get("channelId")?.trim() ?? "";
   if (!channelId) {
-    return Response.json({ error: "channelId is required." }, { status: 400 });
+    return Response.json({ error: await loc("channelId is required.") }, { status: 400 });
   }
 
   const allowed = await canAccessChatChannel(channelId, user.id);
-  if (!allowed) return Response.json({ error: "Channel not found." }, { status: 404 });
+  if (!allowed) return Response.json({ error: await loc("Channel not found.") }, { status: 404 });
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {

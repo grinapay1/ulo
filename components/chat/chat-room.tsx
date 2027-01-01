@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { format, parseISO } from "date-fns";
 import { motion } from "framer-motion";
 import { Hash, Lock, MessageSquare, Plus, Send, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +18,9 @@ import {
   sendChatMessageAction,
 } from "@/lib/actions/chat";
 import type { ChatChannelRecord, ChatMessageRecord, PublicUser, SessionUser } from "@/lib/types";
+import { useI18n } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/dictionaries";
+import { fmtDate } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 
 function sortChannels(list: ChatChannelRecord[]) {
@@ -47,6 +49,7 @@ export function ChatRoom({
   initialMessages: ChatMessageRecord[];
   callsEnabled?: boolean;
 }) {
+  const { t, locale } = useI18n();
   const { subscribe, setActiveChatChannel, chatUnreadByChannel, markChannelRead } = useRealtime();
   const [channels, setChannels] = useState(() => sortChannels(initialChannels));
   const [activeChannelId, setActiveChannelId] = useState(initialChannelId);
@@ -115,7 +118,7 @@ export function ChatRoom({
       } catch {
         if (!cancelled) {
           setMessages([]);
-          toast.error("Could not load this conversation.");
+          toast.error(t.chat.loadConversationError);
         }
       } finally {
         if (!cancelled) setLoadingChannel(false);
@@ -126,7 +129,7 @@ export function ChatRoom({
     return () => {
       cancelled = true;
     };
-  }, [activeChannelId, initialChannelId, initialMessages]);
+  }, [activeChannelId, initialChannelId, initialMessages, t]);
 
   useEffect(() => {
     return subscribe({
@@ -192,17 +195,17 @@ export function ChatRoom({
 
   const placeholder = activeChannel
     ? activeChannel.kind === "dm"
-      ? `Message ${activeChannel.displayName}`
+      ? fill(t.chat.placeholder.person, { name: activeChannel.displayName })
       : activeChannel.kind === "room"
-        ? `Message ${activeChannel.displayName}`
-        : `Message #${activeChannel.name}`
-    : "Message";
+        ? fill(t.chat.placeholder.person, { name: activeChannel.displayName })
+        : fill(t.chat.placeholder.channel, { name: activeChannel.name })
+    : t.chat.placeholder.generic;
 
   if (channels.length === 0) {
     return (
       <div className="p-4 sm:p-6 lg:p-8">
-        <h1 className="font-heading text-2xl font-semibold sm:text-3xl">Chat</h1>
-        <p className="mt-2 text-sm text-ulo-ink/65">No conversations are ready yet.</p>
+        <h1 className="font-heading text-2xl font-semibold sm:text-3xl">{t.chat.title}</h1>
+        <p className="mt-2 text-sm text-ulo-ink/65">{t.chat.noConversations}</p>
       </div>
     );
   }
@@ -212,21 +215,21 @@ export function ChatRoom({
       <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="hidden border-r border-ulo-line bg-ulo-card md:flex md:flex-col">
           <div className="border-b border-ulo-line px-4 py-4">
-            <h1 className="font-heading text-xl font-semibold">Chat</h1>
-            <p className="mt-1 text-xs text-ulo-ink/55">Channels, rooms, and DMs</p>
+            <h1 className="font-heading text-xl font-semibold">{t.chat.title}</h1>
+            <p className="mt-1 text-xs text-ulo-ink/55">{t.chat.subtitle}</p>
             <div className="mt-3 flex gap-2">
               <Button type="button" variant="secondary" className="flex-1 px-2 py-2 text-xs" onClick={() => setRoomOpen(true)}>
                 <Plus size={14} />
-                Room
+                {t.chat.newRoomShort}
               </Button>
               <Button type="button" variant="secondary" className="flex-1 px-2 py-2 text-xs" onClick={() => setDmOpen(true)}>
                 <MessageSquare size={14} />
-                DM
+                {t.chat.newDmShort}
               </Button>
             </div>
           </div>
-          <nav className="flex-1 space-y-4 overflow-y-auto p-2" aria-label="Conversations">
-            <ChannelGroup title="Channels">
+          <nav className="flex-1 space-y-4 overflow-y-auto p-2" aria-label={t.chat.conversationsLabel}>
+            <ChannelGroup title={t.chat.groups.channels}>
               {publicChannels.map((channel) => (
                 <ChannelButton
                   key={channel.id}
@@ -237,9 +240,9 @@ export function ChatRoom({
                 />
               ))}
             </ChannelGroup>
-            <ChannelGroup title="Rooms">
+            <ChannelGroup title={t.chat.groups.rooms}>
               {rooms.length === 0 ? (
-                <p className="px-3 py-1 text-xs text-ulo-ink/45">No private rooms yet</p>
+                <p className="px-3 py-1 text-xs text-ulo-ink/45">{t.chat.noRoomsYet}</p>
               ) : (
                 rooms.map((channel) => (
                   <ChannelButton
@@ -252,9 +255,9 @@ export function ChatRoom({
                 ))
               )}
             </ChannelGroup>
-            <ChannelGroup title="Direct messages">
+            <ChannelGroup title={t.chat.groups.directMessages}>
               {dms.length === 0 ? (
-                <p className="px-3 py-1 text-xs text-ulo-ink/45">No DMs yet</p>
+                <p className="px-3 py-1 text-xs text-ulo-ink/45">{t.chat.noDmsYet}</p>
               ) : (
                 dms.map((channel) => (
                   <ChannelButton
@@ -297,17 +300,21 @@ export function ChatRoom({
                 <div className="flex items-center gap-2">
                   <ChannelIcon kind={activeChannel?.kind ?? "public"} />
                   <h2 className="font-heading text-lg font-semibold">
-                    {activeChannel?.displayName ?? "Conversation"}
+                    {activeChannel?.displayName ?? t.chat.conversationFallback}
                   </h2>
                 </div>
                 {activeChannel?.description ? (
                   <p className="mt-1 text-xs text-ulo-ink/55">{activeChannel.description}</p>
                 ) : activeChannel?.kind === "dm" ? (
-                  <p className="mt-1 text-xs text-ulo-ink/55">Private message</p>
+                  <p className="mt-1 text-xs text-ulo-ink/55">{t.chat.privateMessage}</p>
                 ) : activeChannel?.kind === "room" ? (
                   <p className="mt-1 text-xs text-ulo-ink/55">
-                    {activeChannel.memberIds.length} member
-                    {activeChannel.memberIds.length === 1 ? "" : "s"}
+                    {fill(
+                      activeChannel.memberIds.length === 1
+                        ? t.chat.memberCountOne
+                        : t.chat.memberCountOther,
+                      { count: activeChannel.memberIds.length },
+                    )}
                   </p>
                 ) : null}
               </div>
@@ -326,7 +333,7 @@ export function ChatRoom({
                     onClick={() => setMembersOpen(true)}
                   >
                     <Users size={14} />
-                    Members
+                    {t.chat.members}
                   </Button>
                 ) : null}
               </div>
@@ -335,10 +342,10 @@ export function ChatRoom({
 
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5">
             {loadingChannel ? (
-              <p className="text-sm text-ulo-ink/55">Loading messages…</p>
+              <p className="text-sm text-ulo-ink/55">{t.chat.loadingMessages}</p>
             ) : messages.length === 0 ? (
               <p className="rounded-xl border border-dashed border-ulo-line bg-ulo-card px-4 py-8 text-center text-sm text-ulo-ink/55">
-                No messages yet. Say hello.
+                {t.chat.noMessages}
               </p>
             ) : (
               <ul className="space-y-3">
@@ -352,7 +359,7 @@ export function ChatRoom({
                       animate={{ opacity: 1, y: 0 }}
                       className={cn("flex gap-3", mine && "flex-row-reverse")}
                     >
-                      <Avatar name={author?.name ?? "Staff"} size="sm" />
+                      <Avatar name={author?.name ?? t.chat.unknownAuthor} size="sm" />
                       <div
                         className={cn(
                           "max-w-[min(100%,28rem)] rounded-2xl px-3.5 py-2.5 shadow-sm",
@@ -365,9 +372,9 @@ export function ChatRoom({
                             mine ? "text-white/80" : "text-ulo-ink/50",
                           )}
                         >
-                          <span className="font-medium">{author?.name ?? "Staff"}</span>
+                          <span className="font-medium">{author?.name ?? t.chat.unknownAuthor}</span>
                           <time dateTime={message.createdAt} suppressHydrationWarning>
-                            {format(parseISO(message.createdAt), "d MMM · HH:mm")}
+                            {fmtDate(message.createdAt, "d MMM · HH:mm", locale)}
                           </time>
                         </div>
                         <p className={cn("whitespace-pre-wrap text-sm leading-relaxed", mine ? "text-white" : "text-ulo-ink")}>
@@ -394,7 +401,7 @@ export function ChatRoom({
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={placeholder}
-                aria-label="Message"
+                aria-label={t.chat.messageInputLabel}
                 disabled={!activeChannelId || sending}
                 className="min-h-11"
               />
@@ -404,7 +411,7 @@ export function ChatRoom({
                 disabled={!activeChannelId || sending || !draft.trim()}
               >
                 <Send size={16} />
-                <span className="hidden sm:inline">Send</span>
+                <span className="hidden sm:inline">{t.chat.send}</span>
               </Button>
             </div>
           </form>
@@ -418,7 +425,7 @@ export function ChatRoom({
         onOpened={(channel) => {
           upsertChannel(channel);
           setDmOpen(false);
-          toast.success(`Opened chat with ${channel.displayName}`);
+          toast.success(fill(t.chat.openedChatWith, { name: channel.displayName }));
         }}
       />
       <RoomModal
@@ -428,7 +435,7 @@ export function ChatRoom({
         onCreated={(channel) => {
           upsertChannel(channel);
           setRoomOpen(false);
-          toast.success(`Created ${channel.displayName}`);
+          toast.success(fill(t.chat.createdRoomToast, { name: channel.displayName }));
         }}
       />
       {activeChannel?.kind === "room" ? (
@@ -450,7 +457,7 @@ export function ChatRoom({
                 return next;
               });
               setMembersOpen(false);
-              toast.success("You left the room.");
+              toast.success(t.chat.leftRoom);
               return;
             }
             upsertChannel(channel);
@@ -522,6 +529,7 @@ function LabelSelect({
   onNewDm: () => void;
   onMembers?: () => void;
 }) {
+  const { t } = useI18n();
   const publics = channels.filter((channel) => channel.kind === "public");
   const rooms = channels.filter((channel) => channel.kind === "room");
   const dms = channels.filter((channel) => channel.kind === "dm");
@@ -529,12 +537,12 @@ function LabelSelect({
   return (
     <div className="flex items-center gap-2">
       <Select
-        aria-label="Conversation"
+        aria-label={t.chat.conversationLabel}
         className="min-h-11 min-w-0 flex-1"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        <optgroup label="Channels">
+        <optgroup label={t.chat.groups.channels}>
           {publics.map((channel) => (
             <option key={channel.id} value={channel.id}>
               #{channel.displayName}
@@ -542,7 +550,7 @@ function LabelSelect({
           ))}
         </optgroup>
         {rooms.length > 0 ? (
-          <optgroup label="Rooms">
+          <optgroup label={t.chat.groups.rooms}>
             {rooms.map((channel) => (
               <option key={channel.id} value={channel.id}>
                 {channel.displayName}
@@ -551,7 +559,7 @@ function LabelSelect({
           </optgroup>
         ) : null}
         {dms.length > 0 ? (
-          <optgroup label="Direct messages">
+          <optgroup label={t.chat.groups.directMessages}>
             {dms.map((channel) => (
               <option key={channel.id} value={channel.id}>
                 {channel.displayName}
@@ -565,7 +573,7 @@ function LabelSelect({
           type="button"
           variant="secondary"
           className="min-h-11 min-w-11 shrink-0 px-0"
-          aria-label="Manage members"
+          aria-label={t.chat.manageMembers}
           onClick={onMembers}
         >
           <Users size={18} />
@@ -575,7 +583,7 @@ function LabelSelect({
         type="button"
         variant="secondary"
         className="min-h-11 min-w-11 shrink-0 px-0"
-        aria-label="New room"
+        aria-label={t.chat.newRoom}
         onClick={onNewRoom}
       >
         <Plus size={18} />
@@ -584,7 +592,7 @@ function LabelSelect({
         type="button"
         variant="secondary"
         className="min-h-11 min-w-11 shrink-0 px-0"
-        aria-label="New direct message"
+        aria-label={t.chat.newDm}
         onClick={onNewDm}
       >
         <MessageSquare size={18} />
@@ -602,8 +610,9 @@ function PersonPicker({
   selected: Set<string>;
   onToggle: (id: string) => void;
 }) {
+  const { t } = useI18n();
   if (people.length === 0) {
-    return <p className="text-sm text-ulo-ink/55">No other active staff to add.</p>;
+    return <p className="text-sm text-ulo-ink/55">{t.chat.picker.noStaff}</p>;
   }
 
   return (
@@ -649,6 +658,7 @@ function DmModal({
   onClose: () => void;
   onOpened: (channel: ChatChannelRecord) => void;
 }) {
+  const { t } = useI18n();
   const [selectedId, setSelectedId] = useState<string>("");
   const [busy, setBusy] = useState(false);
 
@@ -661,7 +671,7 @@ function DmModal({
 
   async function submit() {
     if (!selectedId) {
-      toast.error("Pick someone to message.");
+      toast.error(t.chat.dm.pickSomeone);
       return;
     }
     setBusy(true);
@@ -680,20 +690,20 @@ function DmModal({
   return (
     <Modal
       open={open}
-      title="New direct message"
+      title={t.chat.dm.title}
       onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button type="button" onClick={() => void submit()} disabled={busy || !selectedId}>
-            Open chat
+            {t.chat.dm.openChat}
           </Button>
         </div>
       }
     >
-      <p className="mb-3 text-sm text-ulo-ink/65">Start a private conversation with one person.</p>
+      <p className="mb-3 text-sm text-ulo-ink/65">{t.chat.dm.intro}</p>
       <ul className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-ulo-line p-1">
         {people.map((person) => {
           const selected = selectedId === person.id;
@@ -732,6 +742,7 @@ function RoomModal({
   onClose: () => void;
   onCreated: (channel: ChatChannelRecord) => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -776,32 +787,32 @@ function RoomModal({
   return (
     <Modal
       open={open}
-      title="Create a room"
+      title={t.chat.room.title}
       onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel
+            {t.common.cancel}
           </Button>
           <Button type="button" onClick={() => void submit()} disabled={busy || !name.trim()}>
-            Create room
+            {t.chat.room.create}
           </Button>
         </div>
       }
     >
       <div className="space-y-4">
         <div>
-          <Label htmlFor="room-name">Room name</Label>
+          <Label htmlFor="room-name">{t.chat.room.nameLabel}</Label>
           <Input
             id="room-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Field week"
+            placeholder={t.chat.room.namePlaceholder}
             maxLength={80}
           />
         </div>
         <div>
-          <Label htmlFor="room-description">Description (optional)</Label>
+          <Label htmlFor="room-description">{t.chat.room.descriptionLabel}</Label>
           <Textarea
             id="room-description"
             value={description}
@@ -811,7 +822,7 @@ function RoomModal({
           />
         </div>
         <div>
-          <Label>Add people</Label>
+          <Label>{t.chat.room.addPeople}</Label>
           <PersonPicker people={people} selected={selected} onToggle={toggle} />
         </div>
       </div>
@@ -836,6 +847,7 @@ function MembersModal({
   onClose: () => void;
   onUpdated: (channel: ChatChannelRecord | null) => void;
 }) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const memberSet = useMemo(() => new Set(channel.memberIds), [channel.memberIds]);
@@ -863,7 +875,7 @@ function MembersModal({
 
   async function addMembers() {
     if (selected.size === 0) {
-      toast.error("Pick at least one person.");
+      toast.error(t.chat.membersModal.pickOne);
       return;
     }
     setBusy(true);
@@ -878,7 +890,7 @@ function MembersModal({
       }
       setSelected(new Set());
       onUpdated(result.channel);
-      toast.success("People added.");
+      toast.success(t.chat.membersModal.peopleAdded);
     } finally {
       setBusy(false);
     }
@@ -901,12 +913,12 @@ function MembersModal({
   return (
     <Modal
       open={open}
-      title={`Members · ${channel.displayName}`}
+      title={fill(t.chat.membersModal.title, { name: channel.displayName })}
       onClose={onClose}
       footer={
         <div className="flex justify-end">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-            Done
+            {t.chat.membersModal.done}
           </Button>
         </div>
       }
@@ -927,7 +939,7 @@ function MembersModal({
                     <p className="truncate text-sm font-medium">
                       {person.name}
                       {person.id === channel.createdById ? (
-                        <span className="ml-2 text-xs font-normal text-ulo-ink/45">creator</span>
+                        <span className="ml-2 text-xs font-normal text-ulo-ink/45">{t.chat.membersModal.creator}</span>
                       ) : null}
                     </p>
                     <p className="truncate text-xs text-ulo-ink/50">{person.title}</p>
@@ -941,7 +953,7 @@ function MembersModal({
                     disabled={busy}
                     onClick={() => void removeMember(person.id)}
                   >
-                    {person.id === user.id ? "Leave" : "Remove"}
+                    {person.id === user.id ? t.chat.membersModal.leave : t.chat.membersModal.remove}
                   </Button>
                 ) : null}
               </li>
@@ -951,7 +963,7 @@ function MembersModal({
 
         {candidates.length > 0 ? (
           <div>
-            <Label>Add people</Label>
+            <Label>{t.chat.room.addPeople}</Label>
             <PersonPicker people={candidates} selected={selected} onToggle={toggle} />
             <Button
               type="button"
@@ -959,11 +971,11 @@ function MembersModal({
               disabled={busy || selected.size === 0}
               onClick={() => void addMembers()}
             >
-              Add to room
+              {t.chat.membersModal.addToRoom}
             </Button>
           </div>
         ) : (
-          <p className="text-sm text-ulo-ink/55">Everyone available is already in this room.</p>
+          <p className="text-sm text-ulo-ink/55">{t.chat.membersModal.everyoneIn}</p>
         )}
       </div>
     </Modal>

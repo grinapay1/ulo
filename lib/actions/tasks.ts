@@ -23,16 +23,18 @@ import {
   type TaskStatus,
 } from "@/lib/types";
 
+import { loc } from "@/lib/i18n/server";
+
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 
 async function assertAssignableUser(assigneeId: string | null | undefined, companyId?: string | null): Promise<ActionResult | null> {
   if (!assigneeId) return null;
   const assignee = await getUserById(assigneeId);
   if (!assignee || assignee.status === "disabled") {
-    return { ok: false, error: "That person cannot take new work right now." };
+    return { ok: false, error: await loc("That person cannot take new work right now.") };
   }
   if (companyId && assignee.companyId && assignee.companyId !== companyId) {
-    return { ok: false, error: "That person is not in your company." };
+    return { ok: false, error: await loc("That person is not in your company.") };
   }
   return null;
 }
@@ -79,11 +81,11 @@ export async function createTaskAction(input: {
     tags: input.tags ?? [],
   });
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the task details." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the task details.") };
   }
 
   if (!canAssignTasks(session) && parsed.data.assigneeId && parsed.data.assigneeId !== session.id) {
-    return { ok: false, error: "You can assign tasks to yourself." };
+    return { ok: false, error: await loc("You can assign tasks to yourself.") };
   }
   const assigneeError = await assertAssignableUser(parsed.data.assigneeId, session.companyId);
   if (assigneeError) return assigneeError;
@@ -102,7 +104,7 @@ export async function createTaskAction(input: {
 
   notifyTaskAssignedPush(created, session.id);
   revalidateTasks();
-  return { ok: true, message: "Task created.", id: created.id };
+  return { ok: true, message: await loc("Task created."), id: created.id };
 }
 
 export async function updateTaskAction(input: {
@@ -118,13 +120,13 @@ export async function updateTaskAction(input: {
   const session = await requireSessionUser();
   const parsed = taskSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the task details." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the task details.") };
   }
 
   const existing = await assertSameCompanyTask(session.companyId, input.id);
-  if (!existing) return { ok: false, error: "That task was not found." };
+  if (!existing) return { ok: false, error: await loc("That task was not found.") };
   if (!canEditTask(session, existing)) {
-    return { ok: false, error: "You can edit tasks you own or that are assigned to you." };
+    return { ok: false, error: await loc("You can edit tasks you own or that are assigned to you.") };
   }
   if (
     !canAssignTasks(session) &&
@@ -132,7 +134,7 @@ export async function updateTaskAction(input: {
     parsed.data.assigneeId !== session.id &&
     parsed.data.assigneeId !== existing.assigneeId
   ) {
-    return { ok: false, error: "You can assign tasks to yourself." };
+    return { ok: false, error: await loc("You can assign tasks to yourself.") };
   }
   if (parsed.data.assigneeId !== existing.assigneeId) {
     const assigneeError = await assertAssignableUser(parsed.data.assigneeId, session.companyId);
@@ -156,7 +158,7 @@ export async function updateTaskAction(input: {
   }
 
   revalidateTasks();
-  return { ok: true, message: "Task updated." };
+  return { ok: true, message: await loc("Task updated.") };
 }
 
 export async function moveTaskAction(
@@ -166,13 +168,13 @@ export async function moveTaskAction(
 ): Promise<ActionResult> {
   const session = await requireSessionUser();
   if (!TASK_STATUSES.includes(status)) {
-    return { ok: false, error: "Choose a valid status." };
+    return { ok: false, error: await loc("Choose a valid status.") };
   }
 
   const existing = await assertSameCompanyTask(session.companyId, id);
-  if (!existing) return { ok: false, error: "That task was not found." };
+  if (!existing) return { ok: false, error: await loc("That task was not found.") };
   if (!canEditTask(session, existing)) {
-    return { ok: false, error: "You can move tasks you own or that are assigned to you." };
+    return { ok: false, error: await loc("You can move tasks you own or that are assigned to you.") };
   }
 
   const uniqueIds = [...new Set(orderedIds.filter(Boolean))];
@@ -189,7 +191,7 @@ export async function moveTaskAction(
     status,
     orderedIds.filter((taskId) => editableIds.has(taskId)),
   );
-  if (!moved) return { ok: false, error: "That task was not found." };
+  if (!moved) return { ok: false, error: await loc("That task was not found.") };
 
   revalidateTasks();
   return { ok: true };
@@ -198,23 +200,23 @@ export async function moveTaskAction(
 export async function deleteTaskAction(id: string): Promise<ActionResult> {
   const session = await requireSessionUser();
   const existing = await assertSameCompanyTask(session.companyId, id);
-  if (!existing) return { ok: false, error: "That task was not found." };
+  if (!existing) return { ok: false, error: await loc("That task was not found.") };
   if (!canManageAllTasks(session) && existing.creatorId !== session.id) {
-    return { ok: false, error: "Only the creator or someone who manages tasks can delete this task." };
+    return { ok: false, error: await loc("Only the creator or someone who manages tasks can delete this task.") };
   }
 
   await deleteTaskRecord(id);
   revalidateTasks();
-  return { ok: true, message: "Task deleted." };
+  return { ok: true, message: await loc("Task deleted.") };
 }
 
 export async function addTaskCommentAction(taskId: string, body: string): Promise<ActionResult> {
   const session = await requireSessionUser();
   const text = body.trim();
-  if (text.length < 1) return { ok: false, error: "Write a comment first." };
+  if (text.length < 1) return { ok: false, error: await loc("Write a comment first.") };
 
   const task = await assertSameCompanyTask(session.companyId, taskId);
-  if (!task) return { ok: false, error: "That task was not found." };
+  if (!task) return { ok: false, error: await loc("That task was not found.") };
 
   await createCommentRecord({
     taskId,
@@ -223,7 +225,7 @@ export async function addTaskCommentAction(taskId: string, body: string): Promis
   });
 
   revalidateTasks();
-  return { ok: true, message: "Comment added." };
+  return { ok: true, message: await loc("Comment added.") };
 }
 
 export async function getTaskCommentsAction(taskId: string) {

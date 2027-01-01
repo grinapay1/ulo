@@ -6,8 +6,10 @@ import { LessonSections } from "@/components/learning/lesson-sections";
 import { MarkCompleteButton } from "@/components/learning/mark-complete-button";
 import { LessonQuiz } from "@/components/learning/quiz";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { getCourse, getLesson, lessonKey } from "@/lib/learning/courses";
+import { courseTitle, getCourse, getLesson, lessonKey, lessonTitle } from "@/lib/learning/courses";
 import { getCompletedLessonKeys } from "@/lib/learning/store";
+import { fill } from "@/lib/i18n/dictionaries";
+import { getI18n } from "@/lib/i18n/server";
 import { requirePageUser } from "@/lib/queries";
 
 async function LessonContent({
@@ -16,6 +18,8 @@ async function LessonContent({
   params: Promise<{ courseSlug: string; lessonSlug: string }>;
 }) {
   const user = await requirePageUser();
+  const { t, locale } = await getI18n();
+  const s = t.learning;
   const { courseSlug, lessonSlug } = await params;
   const course = getCourse(courseSlug);
   if (!course) notFound();
@@ -35,19 +39,19 @@ async function LessonContent({
         className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-ulo-gold"
       >
         <ArrowLeft size={16} />
-        {course.title}
+        {courseTitle(course, locale)}
       </Link>
 
       <div className="rounded-3xl bg-ulo-navy-deep p-6 text-white sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ulo-gold">
-          Lesson {index + 1} of {course.lessons.length}
+          {fill(s.lessonOf, { n: index + 1, total: course.lessons.length })}
         </p>
-        <h1 className="mt-2 font-heading text-2xl font-semibold sm:text-3xl">{lesson.title}</h1>
+        <h1 className="mt-2 font-heading text-2xl font-semibold sm:text-3xl">{lessonTitle(lesson, locale)}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">{lesson.intro}</p>
         {isDone ? (
           <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ulo-gold px-3 py-1 text-xs font-bold text-white">
             <CheckCircle2 size={14} />
-            You completed this lesson
+            {s.youCompletedLesson}
           </p>
         ) : null}
       </div>
@@ -65,7 +69,7 @@ async function LessonContent({
             className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-ulo-gold"
           >
             <ArrowLeft size={16} />
-            Previous lesson
+            {s.previousLesson}
           </Link>
         ) : (
           <span />
@@ -75,12 +79,12 @@ async function LessonContent({
             href={`/learning/${course.slug}/${next.slug}`}
             className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-ulo-gold"
           >
-            Next lesson
+            {s.nextLesson}
             <ArrowRight size={16} />
           </Link>
         ) : (
           <Link href={`/learning/${course.slug}`} className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-ulo-gold">
-            Back to the course
+            {s.backToCourse}
             <ArrowRight size={16} />
           </Link>
         )}

@@ -11,8 +11,8 @@ async function ForgotPasswordGate() {
 
 function ForgotFallback() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#eef3ef] p-4">
-      <div className="h-80 w-full max-w-md animate-pulse rounded-2xl bg-white/80" />
+    <main className="flex min-h-screen items-center justify-center bg-ulo-mist p-4">
+      <div className="h-80 w-full max-w-md animate-pulse rounded-2xl bg-ulo-card/80" />
     </main>
   );
 }

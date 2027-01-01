@@ -5,31 +5,34 @@ import { useActionState } from "react";
 import { loginAction, type AuthFormState } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
+import { useI18n } from "@/lib/i18n/client";
 
 export function LoginForm() {
+  const { t } = useI18n();
+  const s = t.auth.login;
   const [state, action, pending] = useActionState<AuthFormState, FormData>(loginAction, undefined);
 
   return (
     <form action={action} className="space-y-4">
       <div>
-        <Label htmlFor="email">Work email</Label>
+        <Label htmlFor="email">{s.email}</Label>
         <Input
           id="email"
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="Enter your work email"
+          placeholder={s.emailPlaceholder}
           required
         />
       </div>
       <div>
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{s.password}</Label>
         <Input
           id="password"
           name="password"
           type="password"
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder={s.passwordPlaceholder}
           required
         />
       </div>
@@ -40,15 +43,15 @@ export function LoginForm() {
             name="remember"
             className="h-4 w-4 cursor-pointer rounded border-ulo-line accent-ulo-gold"
           />
-          Keep me signed in
+          {s.remember}
         </label>
         <Link href="/forgot-password" className="cursor-pointer font-medium text-ulo-gold hover:text-ulo-navy-deep">
-          Forgot password?
+          {s.forgot}
         </Link>
       </div>
       {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
       <Button type="submit" className="w-full py-3" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? s.signingIn : s.signIn}
       </Button>
     </form>
   );

@@ -1,0 +1,86 @@
+export const learningEn = {
+  // Learning section header as it appears inside HR (next to Leave).
+  sectionTitle: "Learning",
+  sectionSubtitle:
+    "Short lessons to grow a little every week — your progress is saved as you go.",
+  bonusCourse: "BONUS COURSE",
+  completedBadge: "Completed",
+  lessonsDone: "{done} of {total} lessons done",
+  startCourse: "Start the course",
+  continueCourse: "Continue the course",
+  reviewCourse: "Review the course",
+  boardNote:
+    "Short lessons made for our team — languages, skills, and the Grina story. Your progress is saved as you go; more courses are added over time.",
+  allCourses: "All courses",
+  courseCompleted: "Course completed — well done!",
+  lessonNumber: "Lesson {n}",
+  lessonCompletedLabel: "Completed",
+  lessonWithQuiz: "Lesson + quiz",
+  lessonOnly: "Lesson",
+  comingNext: "Coming next",
+  lessonOf: "Lesson {n} of {total}",
+  youCompletedLesson: "You completed this lesson",
+  backToCourse: "Back to the course",
+  previousLesson: "Previous lesson",
+  nextLesson: "Next lesson",
+  markComplete: "Mark lesson complete",
+  saving: "Saving…",
+  lessonCompletedBanner: "Lesson completed — well done!",
+  quiz: {
+    title: "Quick quiz",
+    intro: "No pressure — tap an answer and see straight away if it is right.",
+    correct: "Correct. ",
+    notQuite: "Not quite — the answer is “{answer}”. ",
+    score: "You scored {score} of {total}",
+    perfect: "Perfect — you are ready to mark this lesson complete below.",
+    goodTry:
+      "Good try. Scroll back through the lesson, then mark it complete when you feel ready.",
+    answeredCount: "Answered {answered} of {total}",
+  },
+  wordsUse: "Words we use",
+  wordsAvoid: "Words we avoid",
+};
+
+export const learningFr: typeof learningEn = {
+  sectionTitle: "Apprentissage",
+  sectionSubtitle:
+    "De courtes leçons pour progresser un peu chaque semaine — votre progression est enregistrée au fur et à mesure.",
+  bonusCourse: "COURS BONUS",
+  completedBadge: "Terminé",
+  lessonsDone: "{done} sur {total} leçons terminées",
+  startCourse: "Commencer le cours",
+  continueCourse: "Continuer le cours",
+  reviewCourse: "Revoir le cours",
+  boardNote:
+    "De courtes leçons pensées pour notre équipe — langues, compétences et l'histoire de Grina. Votre progression est enregistrée au fur et à mesure ; de nouveaux cours sont ajoutés régulièrement.",
+  allCourses: "Tous les cours",
+  courseCompleted: "Cours terminé — bravo !",
+  lessonNumber: "Leçon {n}",
+  lessonCompletedLabel: "Terminée",
+  lessonWithQuiz: "Leçon + quiz",
+  lessonOnly: "Leçon",
+  comingNext: "À venir",
+  lessonOf: "Leçon {n} sur {total}",
+  youCompletedLesson: "Vous avez terminé cette leçon",
+  backToCourse: "Retour au cours",
+  previousLesson: "Leçon précédente",
+  nextLesson: "Leçon suivante",
+  markComplete: "Marquer la leçon comme terminée",
+  saving: "Enregistrement…",
+  lessonCompletedBanner: "Leçon terminée — bravo !",
+  quiz: {
+    title: "Petit quiz",
+    intro:
+      "Sans pression — touchez une réponse pour voir tout de suite si elle est juste.",
+    correct: "Correct. ",
+    notQuite: "Pas tout à fait — la réponse est « {answer} ». ",
+    score: "Vous avez obtenu {score} sur {total}",
+    perfect:
+      "Parfait — vous pouvez marquer cette leçon comme terminée ci-dessous.",
+    goodTry:
+      "Bel essai. Relisez la leçon, puis marquez-la comme terminée quand vous vous sentez prêt.",
+    answeredCount: "{answered} réponse(s) sur {total}",
+  },
+  wordsUse: "Les mots que nous utilisons",
+  wordsAvoid: "Les mots que nous évitons",
+};

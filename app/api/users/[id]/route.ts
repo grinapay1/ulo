@@ -10,6 +10,7 @@ import {
 } from "@/lib/store";
 import { USER_ROLES, USER_STATUSES, type Permission, type Role, type UserStatus } from "@/lib/types";
 import { validateUserMutation } from "@/lib/user-policy";
+import { loc } from "@/lib/i18n/server";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireApiUser();
@@ -18,7 +19,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const found = await getUserById(id);
   // Company isolation: an account from another company is "not found" here.
   if (!found || found.companyId !== user.companyId) {
-    return Response.json({ error: "User not found." }, { status: 404 });
+    return Response.json({ error: await loc("User not found.") }, { status: 404 });
   }
   return Response.json({ user: publicUsers([found])[0] });
 }
@@ -27,7 +28,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
   if (!canManageUsers(user)) {
-    return Response.json({ error: "Only staff with permission can edit accounts." }, { status: 403 });
+    return Response.json({ error: await loc("Only staff with permission can edit accounts.") }, { status: 403 });
   }
 
   const { id } = await context.params;
@@ -45,22 +46,22 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     | null;
 
   if (body?.role && !USER_ROLES.includes(body.role)) {
-    return Response.json({ error: "Choose a valid role." }, { status: 400 });
+    return Response.json({ error: await loc("Choose a valid role.") }, { status: 400 });
   }
   if (body?.status && !USER_STATUSES.includes(body.status)) {
-    return Response.json({ error: "Choose a valid status." }, { status: 400 });
+    return Response.json({ error: await loc("Choose a valid status.") }, { status: 400 });
   }
 
   const [target, users] = await Promise.all([getUserById(id), listUsers(user.companyId)]);
   if (!target || target.companyId !== user.companyId) {
-    return Response.json({ error: "User not found." }, { status: 404 });
+    return Response.json({ error: await loc("User not found.") }, { status: 404 });
   }
 
   const nextEmail = body?.email?.trim().toLowerCase() ?? target.email;
   if (nextEmail !== target.email) {
     const emailOwner = await getUserByEmail(nextEmail);
     if (emailOwner && emailOwner.id !== id) {
-      return Response.json({ error: "A staff account already uses that email." }, { status: 409 });
+      return Response.json({ error: await loc("A staff account already uses that email.") }, { status: 409 });
     }
   }
 
@@ -93,7 +94,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     ...(body?.permissions ? { permissions: nextPermissions } : {}),
   });
 
-  if (!updated) return Response.json({ error: "User not found." }, { status: 404 });
+  if (!updated) return Response.json({ error: await loc("User not found.") }, { status: 404 });
   const { passwordHash: _passwordHash, ...safe } = updated;
   void _passwordHash;
   return Response.json({ user: safe });
@@ -103,13 +104,13 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   const user = await requireApiUser();
   if (!isApiUser(user)) return user;
   if (!canManageUsers(user)) {
-    return Response.json({ error: "Only staff with permission can disable accounts." }, { status: 403 });
+    return Response.json({ error: await loc("Only staff with permission can disable accounts.") }, { status: 403 });
   }
   const { id } = await context.params;
 
   const [target, users] = await Promise.all([getUserById(id), listUsers(user.companyId)]);
   if (!target || target.companyId !== user.companyId) {
-    return Response.json({ error: "User not found." }, { status: 404 });
+    return Response.json({ error: await loc("User not found.") }, { status: 404 });
   }
 
   const policy = validateUserMutation({

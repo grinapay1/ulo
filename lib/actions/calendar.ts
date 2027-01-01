@@ -15,6 +15,7 @@ import { weekdayOfDateKey } from "@/lib/calendar-utils";
 import { notifyCalendarEventPush } from "@/lib/push-notify";
 import { requireSessionUser } from "@/lib/session";
 import { CALENDAR_RECURRENCES, type CalendarEventRecord } from "@/lib/types";
+import { loc } from "@/lib/i18n/server";
 
 export type CalendarActionResult =
   | { ok: true; event: CalendarEventRecord }
@@ -90,14 +91,14 @@ export async function createCalendarEventAction(
   const session = await requireSessionUser();
   // HR and management only — enforced here on the server for every call,
   // not just by hiding the New event button from staff.
-  if (!isLeader(session)) return { ok: false, error: LEADERS_ONLY };
+  if (!isLeader(session)) return { ok: false, error: await loc(LEADERS_ONLY) };
 
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the event details." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the event details.") };
   }
   const built = buildEventInput(parsed.data);
-  if ("error" in built) return { ok: false, error: built.error };
+  if ("error" in built) return { ok: false, error: await loc(built.error) };
 
   const event = await createCalendarEvent({
     createdById: session.id,
@@ -114,18 +115,18 @@ export async function updateCalendarEventAction(input: {
   event: CalendarEventFormInput;
 }): Promise<CalendarActionResult> {
   const session = await requireSessionUser();
-  if (!isLeader(session)) return { ok: false, error: LEADERS_ONLY };
+  if (!isLeader(session)) return { ok: false, error: await loc(LEADERS_ONLY) };
 
   const existing = await getCalendarEventById(input.id?.trim() ?? "");
   if (!existing || (existing.companyId ?? null) !== (session.companyId ?? null)) {
-    return { ok: false, error: "Event not found." };
+    return { ok: false, error: await loc("Event not found.") };
   }
   const parsed = eventSchema.safeParse(input.event);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the event details." };
+    return { ok: false, error: await loc(parsed.error.issues[0]?.message ?? "Check the event details.") };
   }
   const built = buildEventInput(parsed.data);
-  if ("error" in built) return { ok: false, error: built.error };
+  if ("error" in built) return { ok: false, error: await loc(built.error) };
 
   const event = await updateCalendarEvent(existing.id, built.event);
   revalidateCalendar();
@@ -136,11 +137,11 @@ export async function deleteCalendarEventAction(input: {
   id: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const session = await requireSessionUser();
-  if (!isLeader(session)) return { ok: false, error: LEADERS_ONLY };
+  if (!isLeader(session)) return { ok: false, error: await loc(LEADERS_ONLY) };
 
   const existing = await getCalendarEventById(input.id?.trim() ?? "");
   if (!existing || (existing.companyId ?? null) !== (session.companyId ?? null)) {
-    return { ok: false, error: "Event not found." };
+    return { ok: false, error: await loc("Event not found.") };
   }
   await deleteCalendarEvent(existing.id);
   revalidateCalendar();

@@ -5,6 +5,8 @@ import { Phone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
 import { Logo } from "@/components/brand/logo";
+import { useI18n } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/dictionaries";
 
 /**
  * Guest side of a Ulo meeting link. The guest types their name, the
@@ -14,6 +16,7 @@ import { Logo } from "@/components/brand/logo";
  * simply drops the Daily token.
  */
 export function GuestJoin({ token, startedByName }: { token: string; startedByName: string }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,12 +43,12 @@ export function GuestJoin({ token, startedByName }: { token: string; startedByNa
           setInactive(true);
           return;
         }
-        setError(data?.error ?? "Could not join the meeting. Please try again.");
+        setError(data?.error ?? t.chat.guest.joinError);
         return;
       }
       setJoinUrl(data.joinUrl);
     } catch {
-      setError("Could not reach Ulo. Check your connection and try again.");
+      setError(t.chat.guest.reachError);
     } finally {
       setJoining(false);
     }
@@ -54,12 +57,11 @@ export function GuestJoin({ token, startedByName }: { token: string; startedByNa
   if (inactive) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-ulo-mist p-4">
-        <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_80px_rgba(10,31,68,0.14)]">
+        <div className="w-full max-w-md rounded-3xl bg-ulo-card p-8 shadow-[0_24px_80px_rgba(10,31,68,0.14)]">
           <Logo variant="horizontal" height={32} />
-          <h1 className="mt-6 font-heading text-2xl font-semibold">Meeting link no longer active</h1>
+          <h1 className="mt-6 font-heading text-2xl font-semibold">{t.chat.guest.inactiveHeading}</h1>
           <p className="mt-2 text-sm leading-6 text-ulo-ink/65">
-            This meeting has ended, or the link has expired. Please ask the person who invited
-            you for a fresh link.
+            {t.chat.guest.inactiveBody}
           </p>
         </div>
       </main>
@@ -69,15 +71,15 @@ export function GuestJoin({ token, startedByName }: { token: string; startedByNa
   if (joinUrl) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-ulo-navy-deep/60 p-3 sm:p-6">
-        <div className="flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+        <div className="flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-ulo-card shadow-xl">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ulo-line px-4 py-3">
             <p className="flex min-w-0 items-center gap-2 font-heading text-base font-semibold text-ulo-ink">
               <Phone size={16} />
               <span className="truncate">
-                Ulo meeting
+                {t.chat.guest.meetingTitle}
                 <span className="font-normal text-ulo-ink/55">
                   {" "}
-                  · joined as {name.trim()} (guest)
+                  · {fill(t.chat.guest.joinedAsGuest, { name: name.trim() })}
                 </span>
               </span>
             </p>
@@ -88,11 +90,11 @@ export function GuestJoin({ token, startedByName }: { token: string; startedByNa
               onClick={() => setJoinUrl(null)}
             >
               <X size={14} />
-              Leave meeting
+              {t.chat.guest.leaveMeeting}
             </Button>
           </div>
           <iframe
-            title="Ulo meeting"
+            title={t.chat.guest.meetingTitle}
             src={joinUrl}
             allow="camera; microphone; fullscreen; display-capture; autoplay; encrypted-media; picture-in-picture"
             className="min-h-0 w-full flex-1 border-0"
@@ -104,18 +106,17 @@ export function GuestJoin({ token, startedByName }: { token: string; startedByNa
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-ulo-mist p-4">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_80px_rgba(10,31,68,0.14)]">
+      <div className="w-full max-w-md rounded-3xl bg-ulo-card p-8 shadow-[0_24px_80px_rgba(10,31,68,0.14)]">
         <Logo variant="horizontal" height={32} />
         <h1 className="mt-6 font-heading text-2xl font-semibold">
-          You&rsquo;ve been invited to a Ulo meeting
+          {t.chat.guest.invitedHeading}
         </h1>
         <p className="mt-2 text-sm leading-6 text-ulo-ink/65">
-          {startedByName} started this meeting on Ulo. Enter your name to join the call — no
-          Ulo account needed. You will join as a guest and will only see the call.
+          {fill(t.chat.guest.invitedBody, { name: startedByName })}
         </p>
         <form onSubmit={join} className="mt-6 space-y-4">
           <div>
-            <Label htmlFor="guestName">Your name</Label>
+            <Label htmlFor="guestName">{t.chat.guest.yourName}</Label>
             <Input
               id="guestName"
               name="guestName"
@@ -126,13 +127,13 @@ export function GuestJoin({ token, startedByName }: { token: string; startedByNa
               maxLength={60}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Adaeze Okafor"
+              placeholder={t.chat.guest.namePlaceholder}
             />
           </div>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
           <Button type="submit" className="w-full px-4 py-2.5 text-sm" disabled={joining || !name.trim()}>
             <Phone size={15} />
-            {joining ? "Joining…" : "Join meeting"}
+            {joining ? t.chat.guest.joining : t.chat.guest.joinMeeting}
           </Button>
         </form>
       </div>

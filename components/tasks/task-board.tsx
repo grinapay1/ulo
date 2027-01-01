@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { format, parseISO } from "date-fns";
 import { motion } from "framer-motion";
 import { LayoutGrid, List, Paperclip, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -28,6 +27,9 @@ import {
   type TaskRecord,
   type TaskStatus,
 } from "@/lib/types";
+import { fill } from "@/lib/i18n/dictionaries";
+import { useI18n } from "@/lib/i18n/client";
+import { fmtDate } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 
 type ViewMode = "grid" | "list";
@@ -48,8 +50,10 @@ const statusTone: Record<TaskStatus, "slate" | "gold" | "amber" | "red"> = {
   done: "slate",
 };
 
-function statusLabel(status: TaskStatus) {
-  return TASK_COLUMNS.find((column) => column.id === status)?.label ?? status;
+type TasksDict = ReturnType<typeof useI18n>["t"]["tasks"];
+
+function statusLabel(t: TasksDict, status: TaskStatus) {
+  return t.status[status] ?? status;
 }
 
 function TaskGridCard({
@@ -61,6 +65,7 @@ function TaskGridCard({
   people: PublicUser[];
   onOpen: (task: TaskRecord) => void;
 }) {
+  const { t, locale } = useI18n();
   const assignee = people.find((person) => person.id === task.assigneeId);
 
   return (
@@ -73,20 +78,23 @@ function TaskGridCard({
         <p className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-ulo-ink sm:text-sm">
           {task.title}
         </p>
-        <Badge tone={priorityTone[task.priority]}>{task.priority}</Badge>
+        <Badge tone={priorityTone[task.priority]}>{t.tasks.priority[task.priority]}</Badge>
       </div>
       <p className="mt-1.5 hidden line-clamp-2 flex-1 text-xs leading-relaxed text-ulo-ink/60 sm:mt-2 sm:block">
-        {task.description || "No description"}
+        {task.description || t.tasks.noDescription}
       </p>
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:mt-3 sm:gap-2">
-        <Badge tone={statusTone[task.status]}>{statusLabel(task.status)}</Badge>
+        <Badge tone={statusTone[task.status]}>{statusLabel(t.tasks, task.status)}</Badge>
         <span className="text-[11px] text-ulo-ink/50">
-          {task.dueDate ? format(parseISO(task.dueDate), "d MMM") : "No date"}
+          {task.dueDate ? fmtDate(task.dueDate, "d MMM", locale) : t.tasks.noDate}
         </span>
       </div>
       {task.attachmentCount ? (
         <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-ulo-ink/50">
-          <Paperclip size={11} /> {task.attachmentCount} file{task.attachmentCount === 1 ? "" : "s"}
+          <Paperclip size={11} />{" "}
+          {fill(task.attachmentCount === 1 ? t.tasks.files.countOne : t.tasks.files.countMany, {
+            count: task.attachmentCount,
+          })}
         </p>
       ) : null}
       <div className="mt-2.5 flex min-w-0 items-center gap-2 border-t border-ulo-line/70 pt-2.5 sm:mt-3 sm:pt-3">
@@ -96,7 +104,7 @@ function TaskGridCard({
             <span className="truncate text-[11px] text-ulo-ink/65 sm:text-xs">{assignee.name}</span>
           </>
         ) : (
-          <span className="text-[11px] text-ulo-ink/40 sm:text-xs">Unassigned</span>
+          <span className="text-[11px] text-ulo-ink/40 sm:text-xs">{t.tasks.unassigned}</span>
         )}
       </div>
     </button>
@@ -112,6 +120,7 @@ function TaskListRow({
   people: PublicUser[];
   onOpen: (task: TaskRecord) => void;
 }) {
+  const { t, locale } = useI18n();
   const assignee = people.find((person) => person.id === task.assigneeId);
 
   return (
@@ -125,10 +134,10 @@ function TaskListRow({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ulo-ink">{task.title}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <Badge tone={statusTone[task.status]}>{statusLabel(task.status)}</Badge>
-            <Badge tone={priorityTone[task.priority]}>{task.priority}</Badge>
+            <Badge tone={statusTone[task.status]}>{statusLabel(t.tasks, task.status)}</Badge>
+            <Badge tone={priorityTone[task.priority]}>{t.tasks.priority[task.priority]}</Badge>
             <span className="text-[11px] text-ulo-ink/50">
-              {task.dueDate ? format(parseISO(task.dueDate), "d MMM") : "No date"}
+              {task.dueDate ? fmtDate(task.dueDate, "d MMM", locale) : t.tasks.noDate}
             </span>
           </div>
         </div>
@@ -138,13 +147,13 @@ function TaskListRow({
       {/* Desktop columns */}
       <div className="hidden min-w-0 sm:block">
         <p className="truncate text-sm font-medium text-ulo-ink">{task.title}</p>
-        <p className="mt-0.5 line-clamp-1 text-xs text-ulo-ink/55">{task.description || "No description"}</p>
+        <p className="mt-0.5 line-clamp-1 text-xs text-ulo-ink/55">{task.description || t.tasks.noDescription}</p>
       </div>
       <span className="hidden sm:inline-flex">
-        <Badge tone={statusTone[task.status]}>{statusLabel(task.status)}</Badge>
+        <Badge tone={statusTone[task.status]}>{statusLabel(t.tasks, task.status)}</Badge>
       </span>
       <span className="hidden sm:inline-flex">
-        <Badge tone={priorityTone[task.priority]}>{task.priority}</Badge>
+        <Badge tone={priorityTone[task.priority]}>{t.tasks.priority[task.priority]}</Badge>
       </span>
       <div className="hidden min-w-0 items-center gap-2 sm:flex">
         {assignee ? (
@@ -153,11 +162,11 @@ function TaskListRow({
             <span className="truncate text-xs text-ulo-ink/65">{assignee.name}</span>
           </>
         ) : (
-          <span className="text-xs text-ulo-ink/40">Unassigned</span>
+          <span className="text-xs text-ulo-ink/40">{t.tasks.unassigned}</span>
         )}
       </div>
       <span className="hidden text-xs text-ulo-ink/55 sm:block sm:text-right">
-        {task.dueDate ? format(parseISO(task.dueDate), "d MMM") : "No date"}
+        {task.dueDate ? fmtDate(task.dueDate, "d MMM", locale) : t.tasks.noDate}
       </span>
     </button>
   );
@@ -170,15 +179,19 @@ const CREATE_FILE_ACCEPT =
   ".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.zip";
 const CREATE_FILE_EXTENSIONS = new Set(CREATE_FILE_ACCEPT.split(","));
 
-function createFileError(file: File): string | null {
+function createFileError(
+  file: File,
+  messages: TasksDict["files"]["errors"],
+): string | null {
   const extension = file.name.includes(".")
     ? `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`
     : "";
   if (!CREATE_FILE_EXTENSIONS.has(extension)) {
-    return `"${file.name}" is not an allowed file type. Use PDF, an image, a document, a spreadsheet, text/CSV or ZIP.`;
+    return fill(messages.notAllowed, { name: file.name });
   }
-  if (file.size === 0) return `"${file.name}" is empty.`;
-  if (file.size > MAX_CREATE_FILE_BYTES) return `"${file.name}" is larger than 10 MB.`;
+  if (file.size === 0) return fill(messages.empty, { name: file.name });
+  if (file.size > MAX_CREATE_FILE_BYTES)
+    return fill(messages.tooLarge, { name: file.name });
   return null;
 }
 
@@ -218,6 +231,7 @@ export function TaskBoard({
   attachments: TaskAttachmentRecord[];
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [tasks, setTasks] = useState(initialTasks);
   const [view, setView] = useState<ViewMode>("grid");
   const [filter, setFilter] = useState<"all" | "mine">("all");
@@ -269,7 +283,7 @@ export function TaskBoard({
     if (!picked || picked.length === 0) return;
     const valid: File[] = [];
     for (const file of Array.from(picked)) {
-      const error = createFileError(file);
+      const error = createFileError(file, t.tasks.files.errors);
       if (error) {
         toast.error(error);
       } else {
@@ -327,9 +341,12 @@ export function TaskBoard({
       setCreateOpen(false);
       if (failedFiles.length > 0) {
         toast.error(
-          `Task created, but ${failedFiles.map((name) => `"${name}"`).join(", ")} could not be attached. You can add ${
-            failedFiles.length === 1 ? "it" : "them"
-          } from Task details.`,
+          fill(
+            failedFiles.length === 1
+              ? t.tasks.files.createdAttachFailedOne
+              : t.tasks.files.createdAttachFailedMany,
+            { files: failedFiles.map((name) => `"${name}"`).join(", ") },
+          ),
         );
       } else {
         toast.success(result.message);
@@ -353,9 +370,9 @@ export function TaskBoard({
       });
       if (response.ok) return null;
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
-      return data?.error ?? "Could not attach that file.";
+      return data?.error ?? t.tasks.files.attachFailed;
     } catch {
-      return "Could not attach that file.";
+      return t.tasks.files.attachFailed;
     }
   }
 
@@ -420,10 +437,10 @@ export function TaskBoard({
       });
       const data = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) {
-        toast.error(data?.error ?? "Could not attach that file.");
+        toast.error(data?.error ?? t.tasks.files.attachFailed);
         return;
       }
-      toast.success("File attached.");
+      toast.success(t.tasks.files.attached);
       router.refresh();
     } finally {
       setUploading(false);
@@ -444,7 +461,7 @@ export function TaskBoard({
     return (
       <div className="space-y-3">
         <div>
-          <Label htmlFor="task-title">Title</Label>
+          <Label htmlFor="task-title">{t.tasks.fields.title}</Label>
           <Input
             id="task-title"
             value={form.title}
@@ -453,7 +470,7 @@ export function TaskBoard({
           />
         </div>
         <div>
-          <Label htmlFor="task-description">Description</Label>
+          <Label htmlFor="task-description">{t.tasks.fields.description}</Label>
           <Textarea
             id="task-description"
             rows={3}
@@ -464,7 +481,7 @@ export function TaskBoard({
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="task-status">Status</Label>
+            <Label htmlFor="task-status">{t.tasks.fields.status}</Label>
             <Select
               id="task-status"
               value={form.status}
@@ -473,36 +490,36 @@ export function TaskBoard({
             >
               {TASK_COLUMNS.map((column) => (
                 <option key={column.id} value={column.id}>
-                  {column.label}
+                  {t.tasks.status[column.id]}
                 </option>
               ))}
             </Select>
           </div>
           <div>
-            <Label htmlFor="task-priority">Priority</Label>
+            <Label htmlFor="task-priority">{t.tasks.fields.priority}</Label>
             <Select
               id="task-priority"
               value={form.priority}
               disabled={disabled}
               onChange={(event) => setForm({ ...form, priority: event.target.value as TaskPriority })}
             >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="urgent">Urgent</option>
+              <option value="low">{t.tasks.priority.low}</option>
+              <option value="medium">{t.tasks.priority.medium}</option>
+              <option value="high">{t.tasks.priority.high}</option>
+              <option value="urgent">{t.tasks.priority.urgent}</option>
             </Select>
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="task-assignee">Assignee</Label>
+            <Label htmlFor="task-assignee">{t.tasks.fields.assignee}</Label>
             <Select
               id="task-assignee"
               value={form.assigneeId}
               disabled={disabled || !canAssignTasks(user)}
               onChange={(event) => setForm({ ...form, assigneeId: event.target.value })}
             >
-              <option value="">Unassigned</option>
+              <option value="">{t.tasks.unassigned}</option>
               {assignable.map((person) => (
                 <option key={person.id} value={person.id}>
                   {person.name}
@@ -511,7 +528,7 @@ export function TaskBoard({
             </Select>
           </div>
           <div>
-            <Label htmlFor="task-due">Due date</Label>
+            <Label htmlFor="task-due">{t.tasks.fields.dueDate}</Label>
             <Input
               id="task-due"
               type="date"
@@ -522,11 +539,11 @@ export function TaskBoard({
           </div>
         </div>
         <div>
-          <Label htmlFor="task-tags">Tags</Label>
+          <Label htmlFor="task-tags">{t.tasks.fields.tags}</Label>
           <Input
             id="task-tags"
             value={form.tags}
-            placeholder="operations, weekly"
+            placeholder={t.tasks.fields.tagsPlaceholder}
             disabled={disabled}
             onChange={(event) => setForm({ ...form, tags: event.target.value })}
           />
@@ -543,9 +560,9 @@ export function TaskBoard({
         animate={{ opacity: 1, y: 0 }}
       >
         <div>
-          <h1 className="font-heading text-2xl font-semibold sm:text-3xl">Tasks</h1>
+          <h1 className="font-heading text-2xl font-semibold sm:text-3xl">{t.tasks.title}</h1>
           <p className="mt-1 hidden text-sm text-ulo-ink/65 sm:block">
-            Plan, assign, and move work across the house.
+            {t.tasks.subtitle}
           </p>
         </div>
 
@@ -553,13 +570,13 @@ export function TaskBoard({
           <div
             className="inline-flex shrink-0 rounded-lg border border-ulo-line bg-ulo-card p-1"
             role="group"
-            aria-label="Task layout"
+            aria-label={t.tasks.layoutLabel}
           >
             <Button
               type="button"
               variant="ghost"
               aria-pressed={view === "grid"}
-              aria-label="Grid view"
+              aria-label={t.tasks.gridView}
               className={cn(
                 "min-h-11 min-w-11 gap-1.5 px-0 sm:min-w-0 sm:px-3",
                 view === "grid" && "bg-ulo-mist text-ulo-navy-deep",
@@ -567,13 +584,13 @@ export function TaskBoard({
               onClick={() => changeView("grid")}
             >
               <LayoutGrid size={16} />
-              <span className="hidden sm:inline">Grid</span>
+              <span className="hidden sm:inline">{t.tasks.grid}</span>
             </Button>
             <Button
               type="button"
               variant="ghost"
               aria-pressed={view === "list"}
-              aria-label="List view"
+              aria-label={t.tasks.listView}
               className={cn(
                 "min-h-11 min-w-11 gap-1.5 px-0 sm:min-w-0 sm:px-3",
                 view === "list" && "bg-ulo-mist text-ulo-navy-deep",
@@ -581,12 +598,12 @@ export function TaskBoard({
               onClick={() => changeView("list")}
             >
               <List size={16} />
-              <span className="hidden sm:inline">List</span>
+              <span className="hidden sm:inline">{t.tasks.list}</span>
             </Button>
           </div>
           <Button type="button" className="min-h-11 flex-1 sm:ml-auto sm:flex-none" onClick={openCreate}>
             <Plus size={16} />
-            New task
+            {t.tasks.newTask}
           </Button>
         </div>
 
@@ -594,25 +611,25 @@ export function TaskBoard({
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search tasks"
-            aria-label="Search tasks"
+            placeholder={t.tasks.searchPlaceholder}
+            aria-label={t.tasks.searchLabel}
             className="min-h-11"
           />
           <Select
-            aria-label="Task filter"
+            aria-label={t.tasks.filterLabel}
             value={filter}
             onChange={(event) => setFilter(event.target.value as "all" | "mine")}
             className="min-h-11"
           >
-            <option value="all">All tasks</option>
-            <option value="mine">Assigned to me</option>
+            <option value="all">{t.tasks.filterAll}</option>
+            <option value="mine">{t.tasks.filterMine}</option>
           </Select>
         </div>
       </motion.div>
 
       {visible.length === 0 ? (
         <p className="rounded-xl border border-dashed border-ulo-line bg-ulo-card px-4 py-10 text-center text-sm text-ulo-ink/55">
-          No tasks match this view.
+          {t.tasks.empty}
         </p>
       ) : view === "grid" ? (
         <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
@@ -623,11 +640,11 @@ export function TaskBoard({
       ) : (
         <div className="space-y-2">
           <div className="hidden px-4 text-[11px] font-medium uppercase tracking-wide text-ulo-ink/45 sm:grid sm:grid-cols-[minmax(0,1.8fr)_7.5rem_6.5rem_8rem_5.5rem] sm:gap-3">
-            <span>Task</span>
-            <span>Status</span>
-            <span>Priority</span>
-            <span>Assignee</span>
-            <span className="text-right">Due</span>
+            <span>{t.tasks.columns.task}</span>
+            <span>{t.tasks.columns.status}</span>
+            <span>{t.tasks.columns.priority}</span>
+            <span>{t.tasks.columns.assignee}</span>
+            <span className="text-right">{t.tasks.columns.due}</span>
           </div>
           {visible.map((task) => (
             <TaskListRow key={task.id} task={task} people={people} onOpen={openTask} />
@@ -637,25 +654,25 @@ export function TaskBoard({
 
       <Modal
         open={createOpen}
-        title="New task"
+        title={t.tasks.newTask}
         onClose={() => setCreateOpen(false)}
         footer={
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={() => void saveCreate()} disabled={pending}>
-              Create task
+              {t.tasks.create}
             </Button>
           </div>
         }
       >
         {renderFields(false)}
         <div className="mt-5 border-t border-ulo-line pt-4">
-          <h3 className="font-heading text-sm font-semibold">Files</h3>
+          <h3 className="font-heading text-sm font-semibold">{t.tasks.files.heading}</h3>
           <div className="mt-2 space-y-2">
             {createFiles.length === 0 ? (
-              <p className="text-xs text-ulo-ink/55">No files attached yet.</p>
+              <p className="text-xs text-ulo-ink/55">{t.tasks.files.none}</p>
             ) : (
               createFiles.map((file, index) => (
                 <div
@@ -667,7 +684,7 @@ export function TaskBoard({
                   <span className="shrink-0 text-xs text-ulo-ink/50">{formatFileSize(file.size)}</span>
                   <button
                     type="button"
-                    aria-label={`Remove ${file.name}`}
+                    aria-label={fill(t.tasks.files.remove, { name: file.name })}
                     className="shrink-0 cursor-pointer rounded p-0.5 text-ulo-ink/50 hover:text-ulo-ink"
                     onClick={() => removeCreateFile(index)}
                   >
@@ -679,7 +696,7 @@ export function TaskBoard({
           </div>
           <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-ulo-card px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
             <Paperclip size={15} />
-            Attach a file
+            {t.tasks.files.attach}
             <input
               type="file"
               multiple
@@ -692,30 +709,30 @@ export function TaskBoard({
               }}
             />
           </label>
-          <p className="mt-1.5 text-[11px] text-ulo-ink/45">PDF, image, document, spreadsheet, text/CSV or ZIP · 10 MB max</p>
+          <p className="mt-1.5 text-[11px] text-ulo-ink/45">{t.tasks.files.helper}</p>
         </div>
       </Modal>
 
       <Modal
         open={Boolean(selected)}
-        title="Task details"
+        title={t.tasks.detailsTitle}
         onClose={() => setSelected(null)}
         footer={
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             {canDeleteSelected ? (
               <Button type="button" variant="danger" className="min-h-11 w-full sm:w-auto" onClick={removeSelected}>
-                Delete
+                {t.common.delete}
               </Button>
             ) : (
               <span />
             )}
             <div className={cn("gap-2", canEditSelected ? "grid grid-cols-2 sm:flex" : "flex")}>
               <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={() => setSelected(null)}>
-                Close
+                {t.common.close}
               </Button>
               {canEditSelected ? (
                 <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={saveSelected}>
-                  Save
+                  {t.common.save}
                 </Button>
               ) : null}
             </div>
@@ -724,10 +741,10 @@ export function TaskBoard({
       >
         {renderFields(!canEditSelected)}
         <div className="mt-5 border-t border-ulo-line pt-4">
-          <h3 className="font-heading text-sm font-semibold">Files</h3>
+          <h3 className="font-heading text-sm font-semibold">{t.tasks.files.heading}</h3>
           <div className="mt-2 space-y-2">
             {selectedAttachments.length === 0 ? (
-              <p className="text-xs text-ulo-ink/55">No files attached yet.</p>
+              <p className="text-xs text-ulo-ink/55">{t.tasks.files.none}</p>
             ) : (
               selectedAttachments.map((item) => {
                 const uploader = people.find((person) => person.id === item.uploadedById);
@@ -750,7 +767,7 @@ export function TaskBoard({
           {canEditSelected ? (
             <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ulo-line bg-ulo-card px-3 py-2 text-sm font-medium hover:bg-ulo-mist">
               <Paperclip size={15} />
-              {uploading ? "Attaching…" : "Attach a file"}
+              {uploading ? t.tasks.files.attaching : t.tasks.files.attach}
               <input
                 type="file"
                 className="hidden"
@@ -763,17 +780,17 @@ export function TaskBoard({
               />
             </label>
           ) : null}
-          <p className="mt-1.5 text-[11px] text-ulo-ink/45">PDF, image, document, spreadsheet, text/CSV or ZIP · 10 MB max</p>
+          <p className="mt-1.5 text-[11px] text-ulo-ink/45">{t.tasks.files.helper}</p>
         </div>
         <div className="mt-5 border-t border-ulo-line pt-4">
-          <h3 className="font-heading text-sm font-semibold">Comments</h3>
+          <h3 className="font-heading text-sm font-semibold">{t.tasks.comments.heading}</h3>
           <div className="mt-2 space-y-2">
-            {selectedComments.length === 0 ? <p className="text-xs text-ulo-ink/55">No comments yet.</p> : null}
+            {selectedComments.length === 0 ? <p className="text-xs text-ulo-ink/55">{t.tasks.comments.none}</p> : null}
             {selectedComments.map((item) => {
               const author = people.find((person) => person.id === item.authorId);
               return (
                 <div key={item.id} className="rounded-lg bg-ulo-mist px-3 py-2">
-                  <p className="text-xs font-medium">{author?.name ?? "Staff"}</p>
+                  <p className="text-xs font-medium">{author?.name ?? t.tasks.comments.unknownAuthor}</p>
                   <p className="text-sm text-ulo-ink/75">{item.body}</p>
                 </div>
               );
@@ -783,12 +800,12 @@ export function TaskBoard({
             <Input
               value={comment}
               onChange={(event) => setComment(event.target.value)}
-              placeholder="Add a comment"
-              aria-label="Add a comment"
+              placeholder={t.tasks.comments.placeholder}
+              aria-label={t.tasks.comments.placeholder}
               className="min-w-0 flex-1"
             />
             <Button type="button" variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={submitComment}>
-              Send
+              {t.tasks.comments.send}
             </Button>
           </div>
         </div>

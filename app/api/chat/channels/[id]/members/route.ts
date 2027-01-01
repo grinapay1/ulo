@@ -1,6 +1,7 @@
 import { isApiUser, requireApiUser } from "@/lib/api";
 import { notifyChatChannelRecord, notifyChatChannelRemoved } from "@/lib/chat-notify";
 import { addChatRoomMembers, removeChatRoomMember } from "@/lib/chat-store";
+import { loc } from "@/lib/i18n/server";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireApiUser();
@@ -12,7 +13,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     ? body.memberIds.filter((value): value is string => typeof value === "string" && value.length > 0)
     : [];
   if (memberIds.length === 0) {
-    return Response.json({ error: "Pick at least one person." }, { status: 400 });
+    return Response.json({ error: await loc("Pick at least one person.") }, { status: 400 });
   }
 
   try {
@@ -25,7 +26,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return Response.json({ channel });
   } catch (error) {
     return Response.json(
-      { error: error instanceof Error ? error.message : "Could not add people." },
+      { error: await loc(error instanceof Error ? error.message : "Could not add people.") },
       { status: 400 },
     );
   }
@@ -38,7 +39,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
 
   const targetUserId = new URL(request.url).searchParams.get("userId")?.trim() ?? "";
   if (!targetUserId) {
-    return Response.json({ error: "userId is required." }, { status: 400 });
+    return Response.json({ error: await loc("userId is required.") }, { status: 400 });
   }
 
   try {
@@ -52,7 +53,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     return Response.json({ channel });
   } catch (error) {
     return Response.json(
-      { error: error instanceof Error ? error.message : "Could not update members." },
+      { error: await loc(error instanceof Error ? error.message : "Could not update members.") },
       { status: 400 },
     );
   }
