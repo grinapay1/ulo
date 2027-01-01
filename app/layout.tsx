@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Poppins } from "next/font/google";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Providers } from "@/components/providers";
 import { isLocale, type Locale } from "@/lib/i18n/dictionaries";
 import "./globals.css";
@@ -51,7 +52,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: bootstrapScript }} />
       </head>
       <body className="min-h-full bg-ulo-mist text-ulo-ink">
-        <Suspense fallback={<Providers initialLocale="en">{children}</Providers>}>
+        <Suspense
+          fallback={
+            <Providers initialLocale="en">
+              <PageSkeleton />
+            </Providers>
+          }
+        >
           <LocaleGate>{children}</LocaleGate>
         </Suspense>
       </body>
